@@ -133,7 +133,8 @@ class Swagger(object):
 
     @property
     def definitions(self):
-        return self._definitions
+        """TODO: Implement this function"""
+        return self.data.get('definitions', {})
 
     @property
     def scopes_supported(self):
