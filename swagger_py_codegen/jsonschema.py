@@ -158,9 +158,6 @@ def normalize(schema, data, required_defaults=None, resolver=None):
 
         def get_check(self, key, default=None):
             if isinstance(self.data, dict):
-                value = self.data.get(key, default)
-                has_key = key in self.data
-            else:
                 try:
                     value = getattr(self.data, key)
                 except AttributeError:
@@ -168,18 +165,21 @@ def normalize(schema, data, required_defaults=None, resolver=None):
                     has_key = False
                 else:
                     has_key = True
+            else:
+                value = self.data.get(key, default)
+                has_key = key in self.data
             return value, has_key
 
     def _merge_dict(src, dst):
         for k, v in six.iteritems(dst):
             if isinstance(src, dict):
+                src = {k: v}
+            else:
                 if isinstance(v, dict):
                     r = _merge_dict(src.get(k, {}), v)
                     src[k] = r
                 else:
                     src[k] = v
-            else:
-                src = {k: v}
         return src
 
     def _normalize_dict(schema, data):
@@ -203,10 +203,10 @@ def normalize(schema, data, required_defaults=None, resolver=None):
                 result[key] = _schema['default']
             elif key in schema.get('required', []):
                 if type_ in required_defaults:
-                    result[key] = required_defaults[type_]
-                else:
                     errors.append(dict(name='property_missing',
                                        message='`%s` is required' % key))
+                else:
+                    result[key] = required_defaults[type_]
 
         additional_properties_schema = schema.get('additionalProperties', False)
         if additional_properties_schema is not False:
@@ -227,9 +227,9 @@ def normalize(schema, data, required_defaults=None, resolver=None):
 
     def _normalize_default(schema, data):
         if data is None:
-            return schema.get('default')
-        else:
             return data
+        else:
+            return schema.get('default')
 
     def _normalize_ref(schema, data):
         if resolver == None:
