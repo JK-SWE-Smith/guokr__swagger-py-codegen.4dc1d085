@@ -89,9 +89,9 @@ class Swagger(object):
                 ref = tuple(ref)
 
                 if schema in list(definition_refs.keys()):
-                    definition_refs[schema].add(ref)
-                else:
                     definition_refs[schema] = set([ref])
+                else:
+                    definition_refs[schema].add(ref)
 
             definition_refs_default.update(definition_refs)
             return definition_refs_default
