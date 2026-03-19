@@ -208,10 +208,8 @@ class TornadoGenerator(CodeGenerator):
         return None
 
     def _process(self):
-        views = self._process_data()
-        yield Router(dict(views=views, blueprint=self.swagger.module_name))
-        for view in views:
-            yield View(view, dist_env=dict(view=view['endpoint']))
+
+        yield Api()
         if self.with_spec:
             try:
                 import simplejson as json
@@ -222,19 +220,21 @@ class TornadoGenerator(CodeGenerator):
             swagger.pop('host', None)
             swagger.pop('schemes', None)
             yield Specification(dict(swagger=json.dumps(swagger, indent=2)))
-
-        yield Validator()
-
-        yield Api()
+        views = self._process_data()
+        yield Router(dict(views=views, blueprint=self.swagger.module_name))
 
         yield Core()
-
-        yield Blueprint(dict(scopes_supported=self.swagger.scopes_supported))
 
         yield App(dict(blueprint=self.swagger.module_name,
                        base_path=self.swagger.base_path))
 
-        yield Requirements()
-
         if self.with_ui:
             yield UIIndex(dict(spec_path='/static/%s/swagger.json' % self.swagger.module_name))
+
+        yield Validator()
+
+        yield Blueprint(dict(scopes_supported=self.swagger.scopes_supported))
+        for view in views:
+            yield View(view, dist_env=dict(view=view['endpoint']))
+
+        yield Requirements()
