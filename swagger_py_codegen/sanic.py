@@ -81,33 +81,36 @@ class SchemaGenerator(CodeGenerator):
 
 
 def _swagger_to_sanic_url(url, swagger_path_node):
-    types = {
-        'integer': 'int',
-        'long': 'int',
-        'float': 'float',
-        'double': 'float'
-    }
-    node = swagger_path_node
-    params = re.findall(r'\{([^\}]+?)\}', url)
-    url = re.sub(r'{(.*?)}', '<\\1>', url)
-
-    def _type(parameters):
-        for p in parameters:
-            if p.get('in') != 'path':
-                continue
-            t = p.get('type', 'string')
-            if t in types:
-                yield '<%s>' % p['name'], '<%s:%s>' % (types[t], p['name'])
-
-    for old, new in _type(node.get('parameters', [])):
-        url = url.replace(old, new)
-
-    for k in SUPPORT_METHODS:
-        if k in node:
-            for old, new in _type(node[k].get('parameters', [])):
-                url = url.replace(old, new)
-
-    return url, params
+    """Convert swagger URL to Sanic URL and extract path parameters.
+    
+    Args:
+        url: The swagger path (e.g., '/pets/{id}')
+        swagger_path_node: The swagger path data containing parameters
+        
+    Returns:
+        A tuple of (sanic_url, params_list)
+    """
+    # Extract path parameters from the swagger path node
+    params = []
+    parameters = swagger_path_node.get('parameters', [])
+    for param in parameters:
+        if param.get('in') == 'path':
+            param_info = {'name': param.get('name')}
+            # Add type if available
+            if 'type' in param:
+                param_info['type'] = param['type']
+            elif 'schema' in param:
+                if '$ref' in param['schema']:
+                    # Handle schema reference if needed
+                    param_info['type'] = 'object'
+                elif 'type' in param['schema']:
+                    param_info['type'] = param['schema']['type']
+            params.append(param_info)
+    
+    # Convert swagger path parameters {param} to sanic <param>
+    sanic_url = re.sub(r'\{([^}]+)\}', r'<\1>', url)
+    
+    return sanic_url, params
 
 
 if six.PY3:
