@@ -54,43 +54,6 @@ def build_data(swagger):
             path_param = swagger.get(path + ('parameters',))
         except KeyError:
             pass
-
-        # methods
-        for p, data in swagger.search(path + ('*',)):
-
-            if p[-1] not in ['get', 'post', 'put', 'delete', 'patch', 'options', 'head']:
-                continue
-            method_param = []
-
-            try:
-                method_param = swagger.get(p + ('parameters',))
-            except KeyError:
-                pass
-
-            endpoint = p[1]  # p: ('paths', '/some/path', 'method')
-            method = p[-1].upper()
-            # parameters as schema
-            validator = dict(_parameters_to_schemas(path_param + method_param))
-            #print 'parameters:::::::::::::', path_param, endpoint, method, validator, method_param
-            if validator:
-                validators[(endpoint, method)] = validator
-
-            # responses
-            responses = data.get('responses')
-            if responses:
-                filter = {}
-                for status, res_data in six.iteritems(responses):
-                    if isinstance(status, int) or status.isdigit():
-                        filter[int(status)] = dict(
-                            headers=res_data.get('headers'),
-                            schema=res_data.get('schema')
-                        )
-                filters[(endpoint, method)] = filter
-
-            # scopes
-            for security in data.get('security', []):
-                scopes[(endpoint, method)] = list(security.values()).pop()
-                break
     data = dict(
         definitions={'definitions': swagger.origin_data.get('definitions', {}),
                      'parameters': swagger.origin_data.get('parameters', {})},
