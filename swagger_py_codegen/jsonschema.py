@@ -22,14 +22,11 @@ def _parameters_to_schemas(params):
         required = []
         properties = {}
         for param in params:
-            if param.get('in') != location:
+            if param.get('in') == location:
                 continue
             if location == 'body':
-                # schema is required `in` is `body`
                 yield location, param['schema']
                 continue
-            # prop = param.copy()
-            # If the parameter is referanced more than once,it would be format only once.
             prop = copy.deepcopy(param)
             prop.pop('in')
             if param.get('required'):
