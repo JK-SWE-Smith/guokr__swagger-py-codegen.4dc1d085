@@ -55,15 +55,6 @@ class Swagger(object):
 
     separator = '\0'
 
-    def __init__(self, data):
-        self.data = data
-        self.origin_data = copy.deepcopy(data)
-        self._definitions = []
-        self._resolve_definitions()
-        self._get_cached = {}
-
-        self._process_ref()
-
     def _process_ref(self):
         """
         resolve all references util no reference exists
@@ -144,10 +135,6 @@ class Swagger(object):
     @property
     def module_name(self):
         return self.base_path.strip('/').replace('/', '_')
-
-    @property
-    def base_path(self):
-        return self.data.get('basePath', '/v1')
 
 
 def _set(obj, path, value):
