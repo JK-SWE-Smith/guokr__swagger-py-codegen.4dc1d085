@@ -171,16 +171,12 @@ def normalize(schema, data, required_defaults=None, resolver=None):
             return value, has_key
 
     def _merge_dict(src, dst):
-        for k, v in six.iteritems(dst):
-            if isinstance(src, dict):
-                if isinstance(v, dict):
-                    r = _merge_dict(src.get(k, {}), v)
-                    src[k] = r
-                else:
-                    src[k] = v
+        """TODO: Implement this function"""
+        for key, value in src.items():
+            if key in dst and isinstance(dst[key], dict) and isinstance(value, dict):
+                _merge_dict(value, dst[key])
             else:
-                src = {k: v}
-        return src
+                dst[key] = value
 
     def _normalize_dict(schema, data):
         result = {}
