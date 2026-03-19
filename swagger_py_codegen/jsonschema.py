@@ -191,23 +191,6 @@ def normalize(schema, data, required_defaults=None, resolver=None):
             rs_component = _normalize(_schema, data)
             _merge_dict(result, rs_component)
 
-        for key, _schema in six.iteritems(schema.get('properties', {})):
-            # set default
-            type_ = _schema.get('type', 'object')
-
-            # get value
-            value, has_key = data.get_check(key)
-            if has_key or '$ref' in _schema:
-                result[key] = _normalize(_schema, value)
-            elif 'default' in _schema:
-                result[key] = _schema['default']
-            elif key in schema.get('required', []):
-                if type_ in required_defaults:
-                    result[key] = required_defaults[type_]
-                else:
-                    errors.append(dict(name='property_missing',
-                                       message='`%s` is required' % key))
-
         additional_properties_schema = schema.get('additionalProperties', False)
         if additional_properties_schema is not False:
             aproperties_set = set(data.keys()) - set(result.keys())
