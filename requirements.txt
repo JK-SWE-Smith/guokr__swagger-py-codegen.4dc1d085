@@ -1,0 +1,8 @@
+six
+json-spec
+click<7
+jinja2
+dpath
+jsonschema==2.6.0
+PyYAML==5.4
+swagger_spec_validator

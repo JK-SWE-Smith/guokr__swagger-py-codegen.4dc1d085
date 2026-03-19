@@ -1,0 +1,18 @@
+language: python
+python:
+- '2.7'
+- '3.5'
+install:
+- python setup.py install
+before_script:
+- pip install pytest
+script: py.test
+deploy:
+  provider: pypi
+  user: rejown
+  password:
+    secure: FkvIXyqwI6hCnns0loaFz9IPzTL2hIYv0kZRHBxC2cERZ6lFGqo3zluR25l9DagPTIf4PY1fwBJs9GuVIdRnFurUbEXfbFQz+BGB2j55U4cENw4WWZsMjEUggMw7aVj8PU+WeAZ6flH8m07sXQ3AoHlsakYfnJtIRCBcTmIYMxY3Bsckt2vyl6gEmjEo93DN5GTJIOrlEORDmFx/iG2V6IOA2j+j09eKruHy17hIOtq7SEAGkfePl1J4vv2t8ih17jkcpgZDwiuQT+YT4SGGfldAipffBQrGixrszUICa72Q/scSDzh52SvlElBxdED17eS3rtaxLXShkWnAQQEWLLh/AyHljXV/h9wCEdnm0Pe6StxufrSVHhQDij7ti3vvJwSURoniTdWKE9p3fmOyR4abeAcAZhNPbnB6neuzrFLo3ZW+4zSXPHtin/D9qJ+8BVdZbFls18tOF1/xReTbwHe9wpm7cIzzz6XZFm6a5m+ASJEefYkxW78zyzVAk+BNW4UCzdHiUqpmwEpvSE4UM6PNlzVPOAlQywy7jgsjftvX3WeEonw/XNw1KvoX+l8QcdcjBiW5ixLFirm2lfg9njDcuUv9WrZT2FlmrUE8w0hx8FmUa9zQ7sLwuG2D2dXqCqmyv0LKuW8DLnAl4r2DUvyukBgtgOO9qTPsj3Zw58M=
+  on:
+    pythoni: 2.7
+    tags: true
+    branch: master
