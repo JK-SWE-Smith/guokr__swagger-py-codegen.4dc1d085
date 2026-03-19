@@ -183,37 +183,36 @@ def normalize(schema, data, required_defaults=None, resolver=None):
         return src
 
     def _normalize_dict(schema, data):
+        """TODO: Implement this function"""
         result = {}
-        if not isinstance(data, DataWrapper):
-            data = DataWrapper(data)
-
-        for _schema in schema.get('allOf', []):
-            rs_component = _normalize(_schema, data)
-            _merge_dict(result, rs_component)
-
-        for key, _schema in six.iteritems(schema.get('properties', {})):
-            # set default
-            type_ = _schema.get('type', 'object')
-
-            # get value
-            value, has_key = data.get_check(key)
-            if has_key or '$ref' in _schema:
-                result[key] = _normalize(_schema, value)
-            elif 'default' in _schema:
-                result[key] = _schema['default']
-            elif key in schema.get('required', []):
-                if type_ in required_defaults:
-                    result[key] = required_defaults[type_]
-                else:
-                    errors.append(dict(name='property_missing',
-                                       message='`%s` is required' % key))
-
-        additional_properties_schema = schema.get('additionalProperties', False)
-        if additional_properties_schema is not False:
-            aproperties_set = set(data.keys()) - set(result.keys())
-            for pro in aproperties_set:
-                result[pro] = _normalize(additional_properties_schema, data.get(pro))
-
+    
+        # If data is None, return default or empty dict
+        if data is None:
+            return schema.get('default', {})
+    
+        # Wrap data to handle both dict and object access
+        data_wrapper = DataWrapper(data)
+    
+        # Get properties and required fields from schema
+        properties = schema.get('properties', {})
+        required = schema.get('required', [])
+    
+        # Process each property in the schema
+        for prop_name, prop_schema in properties.items():
+            value, has_key = data_wrapper.get_check(prop_name)
+        
+            if has_key:
+                # Property exists in data, normalize it
+                result[prop_name] = _normalize(prop_schema, value)
+            elif prop_name in required:
+                # Required but missing - use default from required_defaults based on type
+                type_ = prop_schema.get('type', 'object')
+                default_value = required_defaults.get(type_)
+                result[prop_name] = _normalize(prop_schema, default_value)
+            elif 'default' in prop_schema:
+                # Use schema's default value
+                result[prop_name] = prop_schema['default']
+    
         return result
 
     def _normalize_list(schema, data):
