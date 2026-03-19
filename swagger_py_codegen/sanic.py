@@ -181,39 +181,6 @@ class SanicGenerator(CodeGenerator):
 
         views = []  # [{'endpoint':, 'name':, url: '', params: [], methods: {'get': {'requests': [], 'response'}}}, ..]
 
-        for paths, data in self.swagger.search(['paths', '*']):
-            swagger_path = paths[-1]
-            url, params = _swagger_to_sanic_url(swagger_path, data)
-            endpoint = _path_to_endpoint(swagger_path)
-            name = _path_to_resource_name(swagger_path)
-
-            methods = OrderedDict()
-            for method in SUPPORT_METHODS:
-                if method not in data:
-                    continue
-                methods[method] = {}
-                validator = self.validators.get((endpoint, method.upper()))
-                if validator:
-                    methods[method]['requests'] = list(validator.keys())
-
-                for status, res_data in six.iteritems(data[method].get('responses', {})):
-                    if isinstance(status, int) or status.isdigit():
-                        example = res_data.get('examples', {}).get('application/json')
-
-                        if not example:
-                            example = build_default(res_data.get('schema'))
-                        response = example, int(status), build_default(res_data.get('headers'))
-                        methods[method]['response'] = response
-                        break
-
-            views.append(dict(
-                url=url,
-                params=params,
-                endpoint=endpoint,
-                methods=methods,
-                name=name
-            ))
-
         return views
 
     def _get_oauth_scopes(self):
