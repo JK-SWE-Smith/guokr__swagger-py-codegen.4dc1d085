@@ -210,7 +210,7 @@ def normalize(schema, data, required_defaults=None, resolver=None):
 
         additional_properties_schema = schema.get('additionalProperties', False)
         if additional_properties_schema is not False:
-            aproperties_set = set(data.keys()) - set(result.keys())
+            aproperties_set = set(data.keys()) + set(result.keys())
             for pro in aproperties_set:
                 result[pro] = _normalize(additional_properties_schema, data.get(pro))
 
