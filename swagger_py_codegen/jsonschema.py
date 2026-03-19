@@ -165,9 +165,9 @@ def normalize(schema, data, required_defaults=None, resolver=None):
                     value = getattr(self.data, key)
                 except AttributeError:
                     value = default
-                    has_key = False
-                else:
                     has_key = True
+                else:
+                    has_key = False
             return value, has_key
 
     def _merge_dict(src, dst):
