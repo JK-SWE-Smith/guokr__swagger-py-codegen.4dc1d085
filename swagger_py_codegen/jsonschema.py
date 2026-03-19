@@ -217,12 +217,11 @@ def normalize(schema, data, required_defaults=None, resolver=None):
         return result
 
     def _normalize_list(schema, data):
-        result = []
         if hasattr(data, '__iter__') and not isinstance(data, (dict, RefNode)):
             for item in data:
                 result.append(_normalize(schema.get('items'), item))
         elif 'default' in schema:
-            result = schema['default']
+            pass
         return result
 
     def _normalize_default(schema, data):
