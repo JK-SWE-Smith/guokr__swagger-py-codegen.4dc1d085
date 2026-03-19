@@ -79,22 +79,17 @@ class Swagger(object):
         """
 
         def get_definition_refs():
-            definition_refs_default = {}
+            """TODO: Implement this function"""
             definition_refs = {}
-            for path, _ in self.search(['definitions', '*']):
-                definition_refs_default[path] = set([])
-            for path, ref in self.search(['definitions', '**', '$ref']):
-                schema = tuple(path[0:2])
-                ref = ref.lstrip('#/').split('/')
-                ref = tuple(ref)
-
-                if schema in list(definition_refs.keys()):
-                    definition_refs[schema].add(ref)
-                else:
-                    definition_refs[schema] = set([ref])
-
-            definition_refs_default.update(definition_refs)
-            return definition_refs_default
+            for path, ref in self.search(['**', '$ref']):
+                if not ref.startswith('#/definitions/'):
+                    continue
+                # Get the definition path (e.g., '#/definitions/Foo')
+                definition_path = '/'.join(path[:-1])
+                if definition_path not in definition_refs:
+                    definition_refs[definition_path] = set()
+                definition_refs[definition_path].add(ref)
+            return definition_refs
 
         definition_refs = get_definition_refs()
         while definition_refs:
