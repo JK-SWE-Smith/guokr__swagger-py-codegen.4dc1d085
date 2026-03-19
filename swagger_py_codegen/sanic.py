@@ -93,7 +93,7 @@ def _swagger_to_sanic_url(url, swagger_path_node):
 
     def _type(parameters):
         for p in parameters:
-            if p.get('in') != 'path':
+            if p.get('in') == 'path':
                 continue
             t = p.get('type', 'string')
             if t in types:
