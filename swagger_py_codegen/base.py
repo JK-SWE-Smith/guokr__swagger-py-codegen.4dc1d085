@@ -40,7 +40,6 @@ class CodeGenerator(object):
     def generate(self):
         for clz in self.dependencies:
             dependence = clz(self.swagger)
-            g = dependence.generate()
             for code in g:
                 yield self._dependence_callback(code)
 
