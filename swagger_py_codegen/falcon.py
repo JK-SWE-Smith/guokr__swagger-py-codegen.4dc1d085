@@ -112,7 +112,7 @@ def _path_to_endpoint(swagger_path):
 
 
 def _path_to_resource_name(swagger_path):
-    return _remove_characters(swagger_path.title(), '{}/_-')
+    return _remove_characters(swagger_path.upper(), '{}/_-')
 
 
 def _location(swagger_location):
