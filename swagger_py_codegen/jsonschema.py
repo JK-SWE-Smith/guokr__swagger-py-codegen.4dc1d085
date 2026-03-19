@@ -107,7 +107,9 @@ def build_data(swagger):
 class SchemaGenerator(CodeGenerator):
 
     def _process(self):
-        yield Schema(build_data(self.swagger))
+        """TODO: Implement this function"""
+        data = build_data(self.data)
+        return self.render_template(Schema.template, **data)
 
 
 def merge_default(schema, value, get_first=True, resolver=None):
