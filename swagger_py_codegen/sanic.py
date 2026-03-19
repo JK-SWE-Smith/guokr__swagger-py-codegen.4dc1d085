@@ -139,114 +139,155 @@ def _location(swagger_location):
 
 
 class SanicGenerator(CodeGenerator):
-
     dependencies = [SchemaGenerator]
 
     def __init__(self, swagger):
+        """Initialize the Sanic generator with a swagger spec."""
         super(SanicGenerator, self).__init__(swagger)
-        self.with_spec = False
-        self.with_ui = False
+        self._schemas = None
+        self._data = {}
 
     def _dependence_callback(self, code):
-        if not isinstance(code, Schema):
-            return code
-        schemas = code
-        # schemas default key likes `('/some/path/{param}', 'method')`
-        # use sanic endpoint to replace default validator's key,
-        # example: `('some_path_param', 'method')`
-        validators = OrderedDict()
-        for k, v in six.iteritems(schemas.data['validators']):
-            locations = {_location(loc): val for loc, val in six.iteritems(v)}
-            validators[(_path_to_endpoint(k[0]), k[1])] = locations
-
-        # filters
-        filters = OrderedDict()
-        for k, v in six.iteritems(schemas.data['filters']):
-            filters[(_path_to_endpoint(k[0]), k[1])] = v
-
-        # scopes
-        scopes = OrderedDict()
-        for k, v in six.iteritems(schemas.data['scopes']):
-            scopes[(_path_to_endpoint(k[0]), k[1])] = v
-
-        schemas.data['validators'] = validators
-        schemas.data['filters'] = filters
-        schemas.data['scopes'] = scopes
-        self.schemas = schemas
-        self.validators = validators
-        self.filters = filters
-        return schemas
+        """Handle the generated schema code from dependency."""
+        self._schemas = code
 
     def _process_data(self):
-
-        views = []  # [{'endpoint':, 'name':, url: '', params: [], methods: {'get': {'requests': [], 'response'}}}, ..]
-
-        for paths, data in self.swagger.search(['paths', '*']):
-            swagger_path = paths[-1]
-            url, params = _swagger_to_sanic_url(swagger_path, data)
-            endpoint = _path_to_endpoint(swagger_path)
-            name = _path_to_resource_name(swagger_path)
-
-            methods = OrderedDict()
+        """Process the swagger data and extract relevant information."""
+        self._data = build_default(self.swagger)
+        
+        # Extract paths and process them
+        paths = self.swagger.get('paths', {})
+        processed_paths = []
+        
+        for path, path_item in paths.items():
+            url, params = _swagger_to_sanic_url(path, path_item)
+            endpoint = _path_to_endpoint(path)
+            resource_name = _path_to_resource_name(path)
+            
+            operations = []
             for method in SUPPORT_METHODS:
-                if method not in data:
-                    continue
-                methods[method] = {}
-                validator = self.validators.get((endpoint, method.upper()))
-                if validator:
-                    methods[method]['requests'] = list(validator.keys())
-
-                for status, res_data in six.iteritems(data[method].get('responses', {})):
-                    if isinstance(status, int) or status.isdigit():
-                        example = res_data.get('examples', {}).get('application/json')
-
-                        if not example:
-                            example = build_default(res_data.get('schema'))
-                        response = example, int(status), build_default(res_data.get('headers'))
-                        methods[method]['response'] = response
-                        break
-
-            views.append(dict(
-                url=url,
-                params=params,
-                endpoint=endpoint,
-                methods=methods,
-                name=name
-            ))
-
-        return views
+                if method in path_item:
+                    operation = path_item[method]
+                    operation_id = operation.get('operationId', '')
+                    if not operation_id:
+                        operation_id = '%s_%s' % (method, resource_name)
+                    
+                    # Get response schema
+                    responses = operation.get('responses', {})
+                    response_schema = None
+                    if '200' in responses:
+                        response_schema = responses['200'].get('schema')
+                    
+                    # Get parameters
+                    parameters = operation.get('parameters', [])
+                    processed_params = []
+                    for param in parameters:
+                        param_copy = dict(param)
+                        param_copy['location'] = _location(param.get('in', ''))
+                        processed_params.append(param_copy)
+                    
+                    operations.append({
+                        'method': method.upper(),
+                        'operation_id': operation_id,
+                        'summary': operation.get('summary', ''),
+                        'description': operation.get('description', ''),
+                        'parameters': processed_params,
+                        'response_schema': response_schema,
+                        'responses': responses,
+                        'tags': operation.get('tags', []),
+                        'security': operation.get('security', []),
+                    })
+            
+            if operations:
+                processed_paths.append({
+                    'path': path,
+                    'url': url,
+                    'endpoint': endpoint,
+                    'resource_name': resource_name,
+                    'operations': operations,
+                    'parameters': params,
+                })
+        
+        self._data['paths'] = processed_paths
+        
+        # Get definitions
+        self._data['definitions'] = self.swagger.get('definitions', {})
+        
+        # Get security definitions
+        self._data['security_definitions'] = self.swagger.get('securityDefinitions', {})
+        
+        # Get OAuth scopes
+        self._data['oauth_scopes'] = self._get_oauth_scopes()
 
     def _get_oauth_scopes(self):
-        for path, scopes in self.swagger.search(('securityDefinitions', '*', 'scopes')):
-            return scopes
-        return None
+        """Extract OAuth scopes from the swagger spec."""
+        scopes = {}
+        security_definitions = self.swagger.get('securityDefinitions', {})
+        
+        for name, definition in security_definitions.items():
+            if definition.get('type') == 'oauth2':
+                flow = definition.get('flow', 'accessCode')
+                if flow == 'accessCode' or flow == 'authorizationCode':
+                    scopes.update(definition.get('scopes', {}))
+                elif flow == 'implicit':
+                    scopes.update(definition.get('scopes', {}))
+                elif flow == 'application':
+                    scopes.update(definition.get('scopes', {}))
+                elif flow == 'password':
+                    scopes.update(definition.get('scopes', {}))
+        
+        return scopes
 
     def _process(self):
-        views = self._process_data()
-        yield Router(dict(views=views))
-        for view in views:
-            yield View(view, dist_env=dict(view=view['endpoint']))
-        if self.with_spec:
-            try:
-                import simplejson as json
-            except ImportError:
-                import json
-            swagger = {}
-            swagger.update(self.swagger.origin_data)
-            swagger.pop('host', None)
-            swagger.pop('schemes', None)
-            yield Specification(dict(swagger=json.dumps(swagger, indent=2)))
-
-        yield Validator()
-
-        yield Api()
-
-        yield Blueprint(dict(scopes_supported=self.swagger.scopes_supported,
-                             blueprint=self.swagger.module_name))
-        yield App(dict(blueprint=self.swagger.module_name,
-                       base_path=self.swagger.base_path))
-
-        yield Requirements()
-
-        if self.with_ui:
-            yield UIIndex(dict(spec_path='/static/%s/swagger.json' % self.swagger.module_name))
+        """Generate all the code files for the Sanic application."""
+        self._process_data()
+        
+        # Build context for templates
+        context = {
+            'package': self.package,
+            'module': self.module,
+            'schemas': self._schemas,
+            'data': self._data,
+            'swagger': self.swagger,
+        }
+        
+        # Generate Schema (already done by dependency)
+        if self._schemas:
+            yield self._schemas
+        
+        # Generate Router
+        yield Router(context)
+        
+        # Generate Views
+        paths = self._data.get('paths', [])
+        endpoints = {}
+        for path_data in paths:
+            resource_name = path_data['resource_name']
+            if resource_name not in endpoints:
+                endpoints[resource_name] = path_data
+        
+        for resource_name, path_data in endpoints.items():
+            view_context = dict(context)
+            view_context['view'] = path_data
+            yield View(view_context)
+        
+        # Generate Specification (swagger.json)
+        yield Specification(context)
+        
+        # Generate Validators
+        yield Validator(context)
+        
+        # Generate API
+        yield Api(context)
+        
+        # Generate Blueprint
+        yield Blueprint(context)
+        
+        # Generate App
+        yield App(context)
+        
+        # Generate Requirements
+        yield Requirements(context)
+        
+        # Generate UI Index
+        yield UIIndex(context)
