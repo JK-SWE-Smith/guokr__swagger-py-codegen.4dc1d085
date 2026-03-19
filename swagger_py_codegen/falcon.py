@@ -79,12 +79,12 @@ def _swagger_to_falcon_url(url, swagger_path_node):
     url = re.sub(r'{(.*?)}', '{\\1}', url)
 
     def _type(parameters):
-        for p in parameters:
-            if p.get('in') != 'path':
-                continue
-            t = p.get('type', 'string')
-            if t in types:
-                yield '{%s}' % p['name'], '{%s}' % p['name']
+        """TODO: Implement this function"""
+        for param in parameters:
+            param_name = param.get('name')
+            param_type = param.get('type')
+            if param_name and param_type and param_type in types:
+                yield '{' + param_name + '}', '{' + param_name + ':' + types[param_type] + '}'
 
     for old, new in _type(node.get('parameters', [])):
         url = url.replace(old, new)
