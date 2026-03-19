@@ -136,10 +136,15 @@ class Swagger(object):
         return self._definitions
 
     @property
+    @property
     def scopes_supported(self):
-        for _, data in self.search(['securityDefinitions', '*', 'scopes']):
-            return list(data.keys())
-        return []
+        scopes = []
+        security_definitions = self.data.get('securityDefinitions', {})
+        for name, definition in security_definitions.items():
+            if definition.get('type') == 'oauth2':
+                definition_scopes = definition.get('scopes', {})
+                scopes.extend(definition_scopes.keys())
+        return scopes
 
     @property
     def module_name(self):
