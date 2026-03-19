@@ -92,12 +92,14 @@ def _swagger_to_sanic_url(url, swagger_path_node):
     url = re.sub(r'{(.*?)}', '<\\1>', url)
 
     def _type(parameters):
-        for p in parameters:
-            if p.get('in') != 'path':
-                continue
-            t = p.get('type', 'string')
-            if t in types:
-                yield '<%s>' % p['name'], '<%s:%s>' % (types[t], p['name'])
+        """TODO: Implement this function"""
+        for param in parameters:
+            if param.get('in') == 'path':
+                name = param.get('name')
+                swagger_type = param.get('type')
+                sanic_type = types.get(swagger_type)
+                if sanic_type:
+                    yield '<{}>'.format(name), '<{}:{}>'.format(name, sanic_type)
 
     for old, new in _type(node.get('parameters', [])):
         url = url.replace(old, new)
