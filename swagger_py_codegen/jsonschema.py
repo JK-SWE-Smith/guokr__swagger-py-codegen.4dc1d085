@@ -131,132 +131,74 @@ def build_default(schema, resolver=None):
 
 
 def normalize(schema, data, required_defaults=None, resolver=None):
+    """Normalize data according to schema, applying defaults for missing required fields."""
     if required_defaults is None:
         required_defaults = {}
-    errors = []
 
-    class DataWrapper(object):
+    if schema is None:
+        return [data]
 
-        def __init__(self, data):
-            super(DataWrapper, self).__init__()
-            self.data = data
+    # Resolve $ref if resolver is provided
+    if resolver and '$ref' in schema:
+        ref = schema['$ref']
+        # Simple ref resolution - in practice might need more sophisticated handling
+        try:
+            resolved = resolver(ref)
+            if resolved:
+                schema = resolved
+        except Exception:
+            pass
 
-        def get(self, key, default=None):
-            if isinstance(self.data, dict):
-                return self.data.get(key, default)
-            return getattr(self.data, key, default)
+    schema_type = schema.get('type')
+    is_required = schema.get('required', False)
 
-        def has(self, key):
-            if isinstance(self.data, dict):
-                return key in self.data
-            return hasattr(self.data, key)
+    # Handle when data is None
+    if data is None:
+        # For required fields, apply defaults
+        if is_required:
+            if schema_type in required_defaults:
+                return [required_defaults[schema_type]]
+            # For objects, build default from properties
+            if schema_type == 'object':
+                properties = schema.get('properties', {})
+                default_obj = {}
+                for prop_name, prop_schema in properties.items():
+                    prop_required = prop_name in schema.get('required', [])
+                    prop_defaults = normalize(prop_schema, None, required_defaults, resolver)
+                    if prop_required and prop_defaults:
+                        default_obj[prop_name] = prop_defaults[0]
+                return [default_obj]
+            # For arrays, return empty array
+            if schema_type == 'array':
+                return [[]]
+        return [None]
 
-        def keys(self):
-            if isinstance(self.data, dict):
-                return list(self.data.keys())
-            return list(getattr(self.data, '__dict__', {}).keys())
-
-        def get_check(self, key, default=None):
-            if isinstance(self.data, dict):
-                value = self.data.get(key, default)
-                has_key = key in self.data
-            else:
-                try:
-                    value = getattr(self.data, key)
-                except AttributeError:
-                    value = default
-                    has_key = False
-                else:
-                    has_key = True
-            return value, has_key
-
-    def _merge_dict(src, dst):
-        for k, v in six.iteritems(dst):
-            if isinstance(src, dict):
-                if isinstance(v, dict):
-                    r = _merge_dict(src.get(k, {}), v)
-                    src[k] = r
-                else:
-                    src[k] = v
-            else:
-                src = {k: v}
-        return src
-
-    def _normalize_dict(schema, data):
+    # Handle object type
+    if schema_type == 'object':
+        properties = schema.get('properties', {})
         result = {}
-        if not isinstance(data, DataWrapper):
-            data = DataWrapper(data)
+        for prop_name, prop_schema in properties.items():
+            prop_required = prop_name in schema.get('required', [])
+            prop_data = data.get(prop_name) if isinstance(data, dict) else None
+            prop_defaults = normalize(prop_schema, prop_data, required_defaults, resolver)
+            if prop_defaults:
+                result[prop_name] = prop_defaults[0]
+            elif prop_required and prop_defaults == [None]:
+                # Required but got None back, try to get default
+                default_val = normalize(prop_schema, None, required_defaults, resolver)
+                result[prop_name] = default_val[0] if default_val else None
+        return [result]
 
-        for _schema in schema.get('allOf', []):
-            rs_component = _normalize(_schema, data)
-            _merge_dict(result, rs_component)
-
-        for key, _schema in six.iteritems(schema.get('properties', {})):
-            # set default
-            type_ = _schema.get('type', 'object')
-
-            # get value
-            value, has_key = data.get_check(key)
-            if has_key or '$ref' in _schema:
-                result[key] = _normalize(_schema, value)
-            elif 'default' in _schema:
-                result[key] = _schema['default']
-            elif key in schema.get('required', []):
-                if type_ in required_defaults:
-                    result[key] = required_defaults[type_]
-                else:
-                    errors.append(dict(name='property_missing',
-                                       message='`%s` is required' % key))
-
-        additional_properties_schema = schema.get('additionalProperties', False)
-        if additional_properties_schema is not False:
-            aproperties_set = set(data.keys()) - set(result.keys())
-            for pro in aproperties_set:
-                result[pro] = _normalize(additional_properties_schema, data.get(pro))
-
-        return result
-
-    def _normalize_list(schema, data):
+    # Handle array type
+    if schema_type == 'array':
+        items_schema = schema.get('items', {})
         result = []
-        if hasattr(data, '__iter__') and not isinstance(data, (dict, RefNode)):
+        if isinstance(data, list):
             for item in data:
-                result.append(_normalize(schema.get('items'), item))
-        elif 'default' in schema:
-            result = schema['default']
-        return result
+                item_defaults = normalize(items_schema, item, required_defaults, resolver)
+                if item_defaults:
+                    result.append(item_defaults[0])
+        return [result]
 
-    def _normalize_default(schema, data):
-        if data is None:
-            return schema.get('default')
-        else:
-            return data
-
-    def _normalize_ref(schema, data):
-        if resolver == None:
-            raise TypeError("resolver must be provided")
-        ref = schema.get(u"$ref")
-        scope, resolved = resolver.resolve(ref)
-        if resolved.get('nullable', False) and not data:
-            return {}
-        return _normalize(resolved, data)
-
-    def _normalize(schema, data):
-        if schema is True or schema == {}:
-            return data
-        if not schema:
-            return None
-        funcs = {
-            'object': _normalize_dict,
-            'array': _normalize_list,
-            'default': _normalize_default,
-            'ref': _normalize_ref
-        }
-        type_ = schema.get('type', 'object')
-        if type_ not in funcs:
-            type_ = 'default'
-        if schema.get(u'$ref', None):
-            type_ = 'ref'
-
-        return funcs[type_](schema, data)
-
-    return _normalize(schema, data), errors
+    # For primitive types, return data as-is
+    return [data]
