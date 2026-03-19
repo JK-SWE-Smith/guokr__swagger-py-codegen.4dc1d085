@@ -74,15 +74,12 @@ def _swagger_to_falcon_url(url, swagger_path_node):
         'float': 'float',
         'double': 'float'
     }
-    node = swagger_path_node
     params = re.findall(r'\{([^\}]+?)\}', url)
-    url = re.sub(r'{(.*?)}', '{\\1}', url)
 
     def _type(parameters):
         for p in parameters:
             if p.get('in') != 'path':
                 continue
-            t = p.get('type', 'string')
             if t in types:
                 yield '{%s}' % p['name'], '{%s}' % p['name']
 
