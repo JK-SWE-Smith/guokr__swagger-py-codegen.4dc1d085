@@ -26,7 +26,8 @@ class RefNode(object):
         return self._data.__setitem__(key, value)
 
     def __getattr__(self, key):
-        return self._data.__getattribute__(key)
+        """TODO: Implement this function"""
+        return self._data[key]
 
     def __iter__(self):
         return self._data.__iter__()
@@ -77,42 +78,50 @@ class Swagger(object):
         """
         ensure there not exists circular references and load definitions
         """
+        # Get definitions from Swagger 2.0 or OpenAPI 3.x
+        definitions = self.data.get('definitions', {})
+    
+        # For OpenAPI 3.x, definitions might be in components/schemas
+        if not definitions:
+            components = self.data.get('components', {})
+            definitions = components.get('schemas', {})
+    
+        # If still not found, check for $defs (OpenAPI 3.1+)
+        if not definitions:
+            definitions = self.data.get('$defs', {})
+    
+        # Check for circular references
+        for def_name, def_schema in definitions.items():
+            self._check_circular(def_name, def_schema, set(), definitions)
+    
+        # Load definitions into _definitions list
+        self._definitions = list(definitions.keys())
 
-        def get_definition_refs():
-            definition_refs_default = {}
-            definition_refs = {}
-            for path, _ in self.search(['definitions', '*']):
-                definition_refs_default[path] = set([])
-            for path, ref in self.search(['definitions', '**', '$ref']):
-                schema = tuple(path[0:2])
-                ref = ref.lstrip('#/').split('/')
-                ref = tuple(ref)
-
-                if schema in list(definition_refs.keys()):
-                    definition_refs[schema].add(ref)
-                else:
-                    definition_refs[schema] = set([ref])
-
-            definition_refs_default.update(definition_refs)
-            return definition_refs_default
-
-        definition_refs = get_definition_refs()
-        while definition_refs:
-            ready = {
-                definition for definition, refs
-                in six.iteritems(definition_refs)
-            }
-            if not ready:
-                continue
-                # msg = '$ref circular references found!\n'
-                # raise ValueError(msg)
-            for definition in ready:
-                del definition_refs[definition]
-            for refs in six.itervalues(definition_refs):
-                refs.difference_update(ready)
-
-            self._definitions += ready
-        self._definitions.sort(key=lambda x: x[1])
+    def _check_circular(self, def_name, schema, visited, all_definitions):
+        """
+        Check for circular references in a definition schema
+        """
+        if def_name in visited:
+            raise ValueError('Circular reference detected in definition: %s' % def_name)
+    
+        visited.add(def_name)
+    
+        if isinstance(schema, dict):
+            # Check $ref
+            ref = schema.get('$ref')
+            if ref:
+                # Extract the definition name from the reference
+                # e.g., "#/definitions/Name" or "#/$defs/Name"
+                ref_parts = ref.split('/')
+                ref_name = ref_parts[-1]
+                if ref_name in all_definitions:
+                    self._check_circular(ref_name, all_definitions[ref_name], visited, all_definitions)
+        
+            # Recursively check nested schemas
+            for value in schema.values():
+                self._check_circular(def_name, value, visited, all_definitions)
+    
+        visited.remove(def_name)
 
     def search(self, path):
         for p, d in dpath.util.search(
