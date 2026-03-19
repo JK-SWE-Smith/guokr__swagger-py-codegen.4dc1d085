@@ -56,13 +56,10 @@ class Swagger(object):
     separator = '\0'
 
     def __init__(self, data):
+        """TODO: Implement this function"""
         self.data = data
-        self.origin_data = copy.deepcopy(data)
         self._definitions = []
-        self._resolve_definitions()
         self._get_cached = {}
-
-        self._process_ref()
 
     def _process_ref(self):
         """
