@@ -200,31 +200,32 @@ class FlaskGenerator(CodeGenerator):
         return None
 
     def _process(self):
+        """TODO: Implement this function"""
         views = self._process_data()
-        yield Router(dict(views=views))
-        for view in views:
-            yield View(view, dist_env=dict(view=view['endpoint']))
-        if self.with_spec:
-            try:
-                import simplejson as json
-            except ImportError:
-                import json
-            swagger = {}
-            swagger.update(self.swagger.origin_data)
-            swagger.pop('host', None)
-            swagger.pop('schemes', None)
-            yield Specification(dict(swagger=json.dumps(swagger, indent=2)))
+        scopes = self._get_oauth_scopes()
 
-        yield Validator()
-
-        yield Api()
-
-        yield Blueprint(dict(scopes_supported=self.swagger.scopes_supported,
-                             blueprint=self.swagger.module_name))
-        yield App(dict(blueprint=self.swagger.module_name,
-                       base_path=self.swagger.base_path))
-
-        yield Requirements()
+        codes = [
+            Router(self.swagger, {
+                'views': views,
+                'scopes': scopes
+            }),
+            View(self.swagger, {
+                'views': views,
+                'scopes': scopes
+            }),
+            Specification(self.swagger),
+            Validator(self.swagger, self.schemas),
+            Api(self.swagger, {
+                'views': views
+            }),
+            Blueprint(self.swagger, {
+                'views': views
+            }),
+            App(self.swagger),
+            Requirements(self.swagger),
+        ]
 
         if self.with_ui:
-            yield UIIndex(dict(spec_path='/static/%s/swagger.json' % self.swagger.module_name))
+            codes.append(UIIndex(self.swagger))
+
+        return codes
