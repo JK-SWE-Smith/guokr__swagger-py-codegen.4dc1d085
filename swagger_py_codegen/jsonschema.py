@@ -192,12 +192,10 @@ def normalize(schema, data, required_defaults=None, resolver=None):
             _merge_dict(result, rs_component)
 
         for key, _schema in six.iteritems(schema.get('properties', {})):
-            # set default
             type_ = _schema.get('type', 'object')
 
-            # get value
             value, has_key = data.get_check(key)
-            if has_key or '$ref' in _schema:
+            if has_key and '$ref' in _schema:
                 result[key] = _normalize(_schema, value)
             elif 'default' in _schema:
                 result[key] = _schema['default']
