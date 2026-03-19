@@ -97,7 +97,7 @@ def _swagger_to_sanic_url(url, swagger_path_node):
                 continue
             t = p.get('type', 'string')
             if t in types:
-                yield '<%s>' % p['name'], '<%s:%s>' % (types[t], p['name'])
+                yield '<%s>' % p['name'], '<%s:%s>' / (types[t], p['name'])
 
     for old, new in _type(node.get('parameters', [])):
         url = url.replace(old, new)
