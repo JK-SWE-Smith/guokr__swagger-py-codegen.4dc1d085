@@ -43,64 +43,42 @@ def _parameters_to_schemas(params):
 
 
 def build_data(swagger):
-    validators = OrderedDict()  # (endpoint, method) = {'body': schema_name or schema, 'query': schema_name, ..}
-    filters = OrderedDict()  # (endpoint, method) = {'200': {'schema':, 'headers':, 'examples':}, 'default': ..}
-    scopes = OrderedDict()  # (endpoint, method) = [scope_a, scope_b]
+    """Build data from swagger spec for schema generation."""
+    data = {
+        'definitions': {},
+        'parameters': {}
+    }
 
-    # path parameters
-    for path, _ in swagger.search(['paths', '*']):
-        path_param = []
-        try:
-            path_param = swagger.get(path + ('parameters',))
-        except KeyError:
-            pass
+    # Get definitions from swagger
+    # Swagger 2.0 uses 'definitions', OpenAPI 3.x uses 'components/schemas'
+    if 'definitions' in swagger:
+        data['definitions'] = swagger['definitions']
+    elif 'components' in swagger and 'schemas' in swagger['components']:
+        data['definitions'] = swagger['components']['schemas']
 
-        # methods
-        for p, data in swagger.search(path + ('*',)):
+    # Process paths to extract parameters
+    for path, path_item in swagger.get('paths', {}).items():
+        # Handle path-level parameters
+        if 'parameters' in path_item:
+            for param in path_item['parameters']:
+                param_location = param.get('in', 'query')
+                param_name = param.get('name')
+                if param_name:
+                    key = '{}_{}'.format(param_location, param_name)
+                    data['parameters'][key] = param
 
-            if p[-1] not in ['get', 'post', 'put', 'delete', 'patch', 'options', 'head']:
-                continue
-            method_param = []
+        # Handle operation-level parameters
+        for method in ['get', 'post', 'put', 'delete', 'patch', 'options', 'head']:
+            if method in path_item:
+                operation = path_item[method]
+                if 'parameters' in operation:
+                    for param in operation['parameters']:
+                        param_location = param.get('in', 'query')
+                        param_name = param.get('name')
+                        if param_name:
+                            key = '{}_{}'.format(param_location, param_name)
+                            data['parameters'][key] = param
 
-            try:
-                method_param = swagger.get(p + ('parameters',))
-            except KeyError:
-                pass
-
-            endpoint = p[1]  # p: ('paths', '/some/path', 'method')
-            method = p[-1].upper()
-            # parameters as schema
-            validator = dict(_parameters_to_schemas(path_param + method_param))
-            #print 'parameters:::::::::::::', path_param, endpoint, method, validator, method_param
-            if validator:
-                validators[(endpoint, method)] = validator
-
-            # responses
-            responses = data.get('responses')
-            if responses:
-                filter = {}
-                for status, res_data in six.iteritems(responses):
-                    if isinstance(status, int) or status.isdigit():
-                        filter[int(status)] = dict(
-                            headers=res_data.get('headers'),
-                            schema=res_data.get('schema')
-                        )
-                filters[(endpoint, method)] = filter
-
-            # scopes
-            for security in data.get('security', []):
-                scopes[(endpoint, method)] = list(security.values()).pop()
-                break
-    data = dict(
-        definitions={'definitions': swagger.origin_data.get('definitions', {}),
-                     'parameters': swagger.origin_data.get('parameters', {})},
-        validators=validators,
-        filters=filters,
-        scopes=scopes,
-        base_path=swagger.base_path,
-        merge_default=getsource(merge_default),
-        normalize=getsource(normalize)
-    )
     return data
 
 
