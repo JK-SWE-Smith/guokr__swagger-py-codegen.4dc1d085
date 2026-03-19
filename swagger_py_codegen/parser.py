@@ -115,9 +115,61 @@ class Swagger(object):
         self._definitions.sort(key=lambda x: x[1])
 
     def search(self, path):
-        for p, d in dpath.util.search(
-                self.data, list(path), True, self.separator):
-            yield tuple(p.split(self.separator)), d
+        """Search for values matching the given path pattern.
+    
+        Path can contain:
+        - '*' to match any key at current level
+        - '**' to match any path recursively (deep search)
+    
+        Returns list of (path, value) tuples.
+        """
+        if not path:
+            return []
+    
+        results = []
+        self._search_recursive(self.data, path, [], results)
+        return results
+
+    def _search_recursive(self, obj, path, current_path, results):
+        if not path:
+            # No more path elements, we've found a match
+            results.append((current_path, obj))
+            return
+    
+        key = path[0]
+        remaining_path = path[1:]
+    
+        if key == '**':
+            # Recursive wildcard: match at current level and recurse into all values
+            # First, try to match remaining path at current level (zero-length match)
+            self._search_recursive(obj, remaining_path, current_path, results)
+        
+            # Then recurse into each value in obj
+            if isinstance(obj, dict):
+                for k, v in obj.items():
+                    self._search_recursive(v, path, current_path + [k], results)
+            elif isinstance(obj, list):
+                for i, v in enumerate(obj):
+                    self._search_recursive(v, path, current_path + [i], results)
+        elif key == '*':
+            # Match any key at current level
+            if isinstance(obj, dict):
+                for k, v in obj.items():
+                    self._search_recursive(v, remaining_path, current_path + [k], results)
+            elif isinstance(obj, list):
+                for i, v in enumerate(obj):
+                    self._search_recursive(v, remaining_path, current_path + [i], results)
+        else:
+            # Specific key - navigate to it
+            if isinstance(obj, dict) and key in obj:
+                self._search_recursive(obj[key], remaining_path, current_path + [key], results)
+            elif isinstance(obj, list):
+                try:
+                    index = int(key)
+                    if 0 <= index < len(obj):
+                        self._search_recursive(obj[index], remaining_path, current_path + [index], results)
+                except (ValueError, IndexError):
+                    pass
 
     def get(self, path):
         key = ''.join(path)
