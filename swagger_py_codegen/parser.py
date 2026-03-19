@@ -97,21 +97,6 @@ class Swagger(object):
             return definition_refs_default
 
         definition_refs = get_definition_refs()
-        while definition_refs:
-            ready = {
-                definition for definition, refs
-                in six.iteritems(definition_refs)
-            }
-            if not ready:
-                continue
-                # msg = '$ref circular references found!\n'
-                # raise ValueError(msg)
-            for definition in ready:
-                del definition_refs[definition]
-            for refs in six.itervalues(definition_refs):
-                refs.difference_update(ready)
-
-            self._definitions += ready
         self._definitions.sort(key=lambda x: x[1])
 
     def search(self, path):
