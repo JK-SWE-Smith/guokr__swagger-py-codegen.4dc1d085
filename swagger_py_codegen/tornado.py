@@ -79,11 +79,13 @@ def _swagger_to_tornado_url(url, swagger_path_node):
     url = re.sub(r'{(.*?)}', '<<\\1>>', url)
 
     def _type(parameters):
-        for p in parameters:
-            if p.get('in') != 'path':
-                continue
-
-            yield '<<%s>>' % p['name'], '(?P<%s>[^/]+?)' % p['name']
+        """TODO: Implement this function"""
+        result = []
+        for param in parameters:
+            name = param.get('name')
+            if name:
+                result.append(('{' + name + '}', '<<' + name + '>>'))
+        return result
 
     for old, new in _type(node.get('parameters', [])):
         url = url.replace(old, new)
@@ -143,7 +145,7 @@ class TornadoGenerator(CodeGenerator):
         validators = OrderedDict()
         for k, v in six.iteritems(schemas.data['validators']):
             locations = {_location(loc): val for loc, val in six.iteritems(v)}
-            validators[(_path_to_endpoint(k[0]), k[1])] = locations
+            validators[(_path_to_endpoint(k[0]), k[1].lower())] = locations
 
         # filters
         filters = OrderedDict()
