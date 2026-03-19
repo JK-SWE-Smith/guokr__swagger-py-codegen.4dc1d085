@@ -138,7 +138,7 @@ def _location(swagger_location):
     return location_map.get(swagger_location)
 
 
-class SanicGenerator(CodeGenerator):
+class SanicGenerator():
 
     dependencies = [SchemaGenerator]
 
