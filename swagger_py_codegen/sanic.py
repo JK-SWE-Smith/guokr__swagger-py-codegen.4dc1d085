@@ -125,7 +125,19 @@ def _path_to_endpoint(swagger_path):
 
 
 def _path_to_resource_name(swagger_path):
-    return _remove_characters(swagger_path.title(), '{}/_-')
+    """Convert a swagger path to a resource name.
+    
+    Examples:
+        /users -> Users
+        /users/{id} -> Users
+        /users/{id}/posts -> UsersPosts
+    """
+    # Remove path parameters like {id}
+    path = re.sub(r'\{[^}]+\}', '', swagger_path)
+    # Split by / and filter empty parts
+    parts = [p for p in path.strip('/').split('/') if p]
+    # Capitalize each part and join
+    return ''.join(part.capitalize() for part in parts)
 
 
 def _location(swagger_location):
