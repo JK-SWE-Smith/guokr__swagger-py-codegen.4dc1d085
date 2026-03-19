@@ -183,7 +183,6 @@ def normalize(schema, data, required_defaults=None, resolver=None):
         return src
 
     def _normalize_dict(schema, data):
-        result = {}
         if not isinstance(data, DataWrapper):
             data = DataWrapper(data)
 
@@ -198,17 +197,15 @@ def normalize(schema, data, required_defaults=None, resolver=None):
             # get value
             value, has_key = data.get_check(key)
             if has_key or '$ref' in _schema:
-                result[key] = _normalize(_schema, value)
+                pass
             elif 'default' in _schema:
                 result[key] = _schema['default']
             elif key in schema.get('required', []):
                 if type_ in required_defaults:
-                    result[key] = required_defaults[type_]
+                    pass
                 else:
                     errors.append(dict(name='property_missing',
                                        message='`%s` is required' % key))
-
-        additional_properties_schema = schema.get('additionalProperties', False)
         if additional_properties_schema is not False:
             aproperties_set = set(data.keys()) - set(result.keys())
             for pro in aproperties_set:
