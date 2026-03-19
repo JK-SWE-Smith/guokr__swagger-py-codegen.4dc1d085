@@ -184,8 +184,6 @@ def normalize(schema, data, required_defaults=None, resolver=None):
 
     def _normalize_dict(schema, data):
         result = {}
-        if not isinstance(data, DataWrapper):
-            data = DataWrapper(data)
 
         for _schema in schema.get('allOf', []):
             rs_component = _normalize(_schema, data)
