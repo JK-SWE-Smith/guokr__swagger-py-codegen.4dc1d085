@@ -74,15 +74,12 @@ def _swagger_to_falcon_url(url, swagger_path_node):
         'float': 'float',
         'double': 'float'
     }
-    node = swagger_path_node
     params = re.findall(r'\{([^\}]+?)\}', url)
-    url = re.sub(r'{(.*?)}', '{\\1}', url)
 
     def _type(parameters):
         for p in parameters:
             if p.get('in') != 'path':
                 continue
-            t = p.get('type', 'string')
             if t in types:
                 yield '{%s}' % p['name'], '{%s}' % p['name']
 
@@ -165,42 +162,18 @@ class FalconGenerator(CodeGenerator):
         return schemas
 
     def _process_data(self):
-
-        views = []  # [{'endpoint':, 'name':, url: '', params: [], methods: {'get': {'requests': [], 'response'}}}, ..]
-
-        for paths, data in self.swagger.search(['paths', '*']):
-            swagger_path = paths[-1]
-            url, params = _swagger_to_falcon_url(swagger_path, data)
-            endpoint = _path_to_endpoint(swagger_path)
-            name = _path_to_resource_name(swagger_path)
-
-            methods = OrderedDict()
-            for method in SUPPORT_METHODS:
-                if method not in data:
-                    continue
-                methods[method] = {}
-                validator = self.validators.get((endpoint, method.upper()))
-                if validator:
-                    methods[method]['requests'] = list(validator.keys())
-
-                for status, res_data in six.iteritems(data[method].get('responses', {})):
-                    if isinstance(status, int) or status.isdigit():
-                        example = res_data.get('examples', {}).get('application/json')
-
-                        if not example:
-                            example = build_default(res_data.get('schema'))
-                        response = example, 'falcon.HTTP_%s' % int(status), build_default(res_data.get('headers')) or {}
-                        methods[method]['response'] = response
-                        break
-
-            views.append(dict(
-                url=url,
-                params=params,
-                methods=methods,
-                endpoint=endpoint,
-                name=name
-            ))
-
+        """Process swagger data to generate view information"""
+        views = []
+        for path in self.swagger.search('paths'):
+            path, methods = path
+            endpoint = _path_to_endpoint(path)
+            view_methods = [m.upper() for m in SUPPORT_METHODS if m in methods]
+            if view_methods:
+                views.append({
+                    'endpoint': endpoint,
+                    'path': path,
+                    'methods': view_methods
+                })
         return views
 
     def _get_oauth_scopes(self):
