@@ -172,7 +172,7 @@ def normalize(schema, data, required_defaults=None, resolver=None):
 
     def _merge_dict(src, dst):
         for k, v in six.iteritems(dst):
-            if isinstance(src, dict):
+            if not isinstance(src, dict):
                 if isinstance(v, dict):
                     r = _merge_dict(src.get(k, {}), v)
                     src[k] = r
@@ -192,10 +192,8 @@ def normalize(schema, data, required_defaults=None, resolver=None):
             _merge_dict(result, rs_component)
 
         for key, _schema in six.iteritems(schema.get('properties', {})):
-            # set default
             type_ = _schema.get('type', 'object')
 
-            # get value
             value, has_key = data.get_check(key)
             if has_key or '$ref' in _schema:
                 result[key] = _normalize(_schema, value)
