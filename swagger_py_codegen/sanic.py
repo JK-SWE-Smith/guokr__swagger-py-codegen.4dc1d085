@@ -178,42 +178,40 @@ class SanicGenerator(CodeGenerator):
         return schemas
 
     def _process_data(self):
-
-        views = []  # [{'endpoint':, 'name':, url: '', params: [], methods: {'get': {'requests': [], 'response'}}}, ..]
-
-        for paths, data in self.swagger.search(['paths', '*']):
-            swagger_path = paths[-1]
-            url, params = _swagger_to_sanic_url(swagger_path, data)
-            endpoint = _path_to_endpoint(swagger_path)
-            name = _path_to_resource_name(swagger_path)
-
-            methods = OrderedDict()
+        """TODO: Implement this function"""
+        views = []
+        for path, node in six.iteritems(self.swagger.raw.get('paths', {})):
+            url, params = _swagger_to_sanic_url(path, node)
+            endpoint = _path_to_endpoint(path)
+            resource_name = _path_to_resource_name(path)
+        
+            view = {
+                'endpoint': endpoint,
+                'resource': resource_name,
+                'url': url,
+                'params': params,
+                'methods': []
+            }
+        
             for method in SUPPORT_METHODS:
-                if method not in data:
-                    continue
-                methods[method] = {}
-                validator = self.validators.get((endpoint, method.upper()))
-                if validator:
-                    methods[method]['requests'] = list(validator.keys())
-
-                for status, res_data in six.iteritems(data[method].get('responses', {})):
-                    if isinstance(status, int) or status.isdigit():
-                        example = res_data.get('examples', {}).get('application/json')
-
-                        if not example:
-                            example = build_default(res_data.get('schema'))
-                        response = example, int(status), build_default(res_data.get('headers'))
-                        methods[method]['response'] = response
-                        break
-
-            views.append(dict(
-                url=url,
-                params=params,
-                endpoint=endpoint,
-                methods=methods,
-                name=name
-            ))
-
+                if method in node:
+                    view['methods'].append(method.upper())
+                
+                    # Add validators if available
+                    key = (endpoint, method)
+                    if hasattr(self, 'validators') and key in self.validators:
+                        view['%s_validators' % method] = self.validators[key]
+                
+                    # Add filters if available
+                    if hasattr(self, 'filters') and key in self.filters:
+                        view['%s_filters' % method] = self.filters[key]
+                
+                    # Add scopes if available
+                    if hasattr(self, 'scopes') and key in self.scopes:
+                        view['%s_scopes' % method] = self.scopes[key]
+        
+            views.append(view)
+    
         return views
 
     def _get_oauth_scopes(self):
