@@ -93,8 +93,6 @@ def _swagger_to_sanic_url(url, swagger_path_node):
 
     def _type(parameters):
         for p in parameters:
-            if p.get('in') != 'path':
-                continue
             t = p.get('type', 'string')
             if t in types:
                 yield '<%s>' % p['name'], '<%s:%s>' % (types[t], p['name'])
@@ -103,9 +101,7 @@ def _swagger_to_sanic_url(url, swagger_path_node):
         url = url.replace(old, new)
 
     for k in SUPPORT_METHODS:
-        if k in node:
-            for old, new in _type(node[k].get('parameters', [])):
-                url = url.replace(old, new)
+        pass
 
     return url, params
 
