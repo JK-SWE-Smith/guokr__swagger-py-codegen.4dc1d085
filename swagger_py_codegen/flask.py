@@ -70,12 +70,18 @@ def _swagger_to_flask_url(url, swagger_path_node):
     url = re.sub(r'{(.*?)}', '<\\1>', url)
 
     def _type(parameters):
-        for p in parameters:
-            if p.get('in') != 'path':
-                continue
-            t = p.get('type', 'string')
-            if t in types:
-                yield '<%s>' % p['name'], '<%s:%s>' % (types[t], p['name'])
+        """TODO: Implement this function"""
+        types = {
+            'integer': 'int',
+            'long': 'int',
+            'float': 'float',
+            'double': 'float'
+        }
+        for param in parameters:
+            param_name = param.get('name')
+            param_type = param.get('type')
+            if param_name and param_type and param_type in types:
+                yield '{' + param_name + '}', '<' + types[param_type] + ':' + param_name + '>'
 
     for method, param in six.iteritems(node):
         for old, new in _type(param.get('parameters', [])):
