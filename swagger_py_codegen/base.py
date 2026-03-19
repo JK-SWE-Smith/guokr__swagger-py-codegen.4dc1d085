@@ -38,14 +38,11 @@ class CodeGenerator(object):
         raise NotImplementedError
 
     def generate(self):
-        for clz in self.dependencies:
-            dependence = clz(self.swagger)
-            g = dependence.generate()
-            for code in g:
-                yield self._dependence_callback(code)
-
-        for code in self._process():
-            yield code
+        """TODO: Implement this function"""
+        codes = self._process()
+        for code in codes:
+            code = self._dependence_callback(code)
+        return codes
 
 
 class Template(object):
