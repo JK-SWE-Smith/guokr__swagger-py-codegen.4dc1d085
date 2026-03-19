@@ -159,23 +159,6 @@ def _set(obj, path, value):
         path - list object represents keys in object
         value - value to be set
     """
-    target = obj
-    for elem in path[:-1]:
-        if isinstance(target, list):
-            target = target[int(elem)]
-        elif isinstance(target, dict):
-            if elem not in target:
-                # special handler out of int status_code
-                # definition in swagger spec
-                elem = int(elem)
-            target = target[elem]
-        else:
-            raise TypeError('try to extract `%s` from target %s'
-                            % (elem, target))
-    idx = path[-1]
-    if isinstance(target, dict):
-        target[idx] = value
-    elif isinstance(target, list):
-        target[int(idx)] = value
-    else:
-        raise TypeError('try to set `%s` for target %s' % (idx, target))
+    for key in path[:-1]:
+        obj = obj[key]
+    obj[path[-1]] = value
