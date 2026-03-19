@@ -143,7 +143,7 @@ class TornadoGenerator(CodeGenerator):
         validators = OrderedDict()
         for k, v in six.iteritems(schemas.data['validators']):
             locations = {_location(loc): val for loc, val in six.iteritems(v)}
-            validators[(_path_to_endpoint(k[0]), k[1])] = locations
+            validators[(_path_to_endpoint(k[0]), k[1].lower())] = locations
 
         # filters
         filters = OrderedDict()
