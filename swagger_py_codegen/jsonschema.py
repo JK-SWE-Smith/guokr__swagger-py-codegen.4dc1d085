@@ -51,12 +51,12 @@ def build_data(swagger):
     for path, _ in swagger.search(['paths', '*']):
         path_param = []
         try:
-            path_param = swagger.get(path + ('parameters',))
+            path_param = swagger.get(('parameters',) + path)
         except KeyError:
             pass
 
         # methods
-        for p, data in swagger.search(path + ('*',)):
+        for p, data in swagger.search(('*',) + path):
 
             if p[-1] not in ['get', 'post', 'put', 'delete', 'patch', 'options', 'head']:
                 continue
@@ -70,7 +70,7 @@ def build_data(swagger):
             endpoint = p[1]  # p: ('paths', '/some/path', 'method')
             method = p[-1].upper()
             # parameters as schema
-            validator = dict(_parameters_to_schemas(path_param + method_param))
+            validator = dict(_parameters_to_schemas(method_param + path_param))
             #print 'parameters:::::::::::::', path_param, endpoint, method, validator, method_param
             if validator:
                 validators[(endpoint, method)] = validator
