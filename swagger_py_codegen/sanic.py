@@ -77,7 +77,73 @@ class UIIndex(Code):
 class SchemaGenerator(CodeGenerator):
 
     def _process(self):
-        yield Schema(build_data(self.swagger))
+        """Process swagger to generate schema data"""
+        validators = OrderedDict()
+        filters = OrderedDict()
+        scopes = OrderedDict()
+
+        for paths, data in self.swagger.search(['paths', '*']):
+            swagger_path = paths[-1]
+            endpoint = _path_to_endpoint(swagger_path)
+
+            for method in SUPPORT_METHODS:
+                if method not in data:
+                    continue
+                method_data = data[method]
+                key = (swagger_path, method.upper())
+
+                # Extract validators from parameters
+                parameters = method_data.get('parameters', [])
+                method_validators = OrderedDict()
+                for param in parameters:
+                    if param.get('in') == 'query':
+                        param_name = param.get('name')
+                        param_schema = param.get('schema', {})
+                        param_type = param_schema.get('type', 'string')
+                        required = param.get('required', False)
+                        
+                        if param_type == 'string':
+                            if required:
+                                method_validators[param_name] = {'type': 'string', 'required': True}
+                            else:
+                                method_validators[param_name] = {'type': 'string'}
+                        elif param_type in ('integer', 'number'):
+                            if required:
+                                method_validators[param_name] = {'type': 'number', 'required': True}
+                            else:
+                                method_validators[param_name] = {'type': 'number'}
+                        elif param_type == 'boolean':
+                            if required:
+                                method_validators[param_name] = {'type': 'boolean', 'required': True}
+                            else:
+                                method_validators[param_name] = {'type': 'boolean'}
+                        elif param_type == 'array':
+                            method_validators[param_name] = {'type': 'array'}
+
+                if method_validators:
+                    validators[key] = method_validators
+
+                # Extract filters from responses (headers)
+                responses = method_data.get('responses', {})
+                method_filters = OrderedDict()
+                for status, response in responses.items():
+                    headers = response.get('headers', {})
+                    for header_name, header_data in headers.items():
+                        method_filters[header_name] = {'type': header_data.get('type', 'string')}
+                
+                if method_filters:
+                    filters[key] = method_filters
+
+        # Extract scopes from security definitions
+        for path, security in self.swagger.search(('securityDefinitions', '*', 'scopes')):
+            for scope_name, scope_desc in security.items():
+                scopes[scope_name] = scope_desc
+
+        yield Schema(dict(
+            validators=validators,
+            filters=filters,
+            scopes=scopes
+        ))
 
 
 def _swagger_to_sanic_url(url, swagger_path_node):
