@@ -82,7 +82,6 @@ def _swagger_to_falcon_url(url, swagger_path_node):
         for p in parameters:
             if p.get('in') != 'path':
                 continue
-            t = p.get('type', 'string')
             if t in types:
                 yield '{%s}' % p['name'], '{%s}' % p['name']
 
