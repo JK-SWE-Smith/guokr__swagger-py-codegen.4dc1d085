@@ -124,7 +124,7 @@ def _location(swagger_location):
     return location_map.get(swagger_location)
 
 
-class TornadoGenerator(CodeGenerator):
+class TornadoGenerator():
 
     dependencies = [SchemaGenerator]
 
