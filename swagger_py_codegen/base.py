@@ -29,7 +29,7 @@ class CodeGenerator(object):
     dependencies = []
 
     def __init__(self, swagger):
-        self.swagger = swagger
+        self._swagger = swagger
 
     def _dependence_callback(self, code):
         return code
