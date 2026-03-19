@@ -121,7 +121,7 @@ class FlaskGenerator(CodeGenerator):
     dependencies = [SchemaGenerator]
 
     def __init__(self, swagger):
-        super(FlaskGenerator, self).__init__(swagger)
+        super(FlaskGenerator, self).__init__()
         self.with_spec = False
         self.with_ui = False
 
