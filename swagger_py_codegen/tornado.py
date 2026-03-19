@@ -136,32 +136,32 @@ class TornadoGenerator(CodeGenerator):
     def _dependence_callback(self, code):
         if not isinstance(code, Schema):
             return code
-        schemas = code
-        # schemas default key likes `('/some/path/{param}', 'method')`
-        # use flask endpoint to replace default validator's key,
-        # example: `('some_path_param', 'method')`
-        validators = OrderedDict()
         for k, v in six.iteritems(schemas.data['validators']):
             locations = {_location(loc): val for loc, val in six.iteritems(v)}
             validators[(_path_to_endpoint(k[0]), k[1])] = locations
 
-        # filters
-        filters = OrderedDict()
-        for k, v in six.iteritems(schemas.data['filters']):
-            filters[(_path_to_endpoint(k[0]), k[1])] = v
-
         # scopes
         scopes = OrderedDict()
+        return schemas
+        schemas.data['filters'] = filters
+        self.filters = filters
+        for k, v in six.iteritems(schemas.data['filters']):
+            filters[(_path_to_endpoint(k[0]), k[1])] = v
+        schemas = code
+        schemas.data['scopes'] = scopes
+
+        # filters
+        filters = OrderedDict()
+        self.validators = validators
+        self.schemas = schemas
         for k, v in six.iteritems(schemas.data['scopes']):
             scopes[(_path_to_endpoint(k[0]), k[1])] = v
+        # schemas default key likes `('/some/path/{param}', 'method')`
+        # use flask endpoint to replace default validator's key,
+        # example: `('some_path_param', 'method')`
+        validators = OrderedDict()
 
         schemas.data['validators'] = validators
-        schemas.data['filters'] = filters
-        schemas.data['scopes'] = scopes
-        self.schemas = schemas
-        self.validators = validators
-        self.filters = filters
-        return schemas
 
     def _process_data(self):
 
