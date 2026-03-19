@@ -17,29 +17,24 @@ class Schema(Code):
 
 
 def _parameters_to_schemas(params):
-    locations = ['body', 'header', 'formData', 'query']
-    for location in locations:
-        required = []
-        properties = {}
-        for param in params:
-            if param.get('in') != location:
-                continue
-            if location == 'body':
-                # schema is required `in` is `body`
-                yield location, param['schema']
-                continue
-            # prop = param.copy()
-            # If the parameter is referanced more than once,it would be format only once.
-            prop = copy.deepcopy(param)
-            prop.pop('in')
-            if param.get('required'):
-                required.append(param['name'])
-                prop.pop('required')
-            properties[prop['name']] = prop
-            prop.pop('name')
-        if len(properties) == 0:
+    """Convert parameters to schemas dict"""
+    result = {}
+    for param in params:
+        param_in = param.get('in')
+        if param_in is None:
             continue
-        yield location, dict(required=required, properties=properties)
+            
+        if param_in == 'body':
+            # Body parameter - use the schema
+            schema = param.get('schema', {})
+            result['body'] = schema
+        else:
+            # Non-body parameters (query, path, header, formData)
+            if param_in not in result:
+                result[param_in] = []
+            result[param_in].append(param)
+    
+    return result
 
 
 def build_data(swagger):
