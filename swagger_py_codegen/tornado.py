@@ -125,116 +125,183 @@ def _location(swagger_location):
 
 
 class TornadoGenerator(CodeGenerator):
-
     dependencies = [SchemaGenerator]
 
     def __init__(self, swagger):
+        """Initialize the TornadoGenerator with a swagger spec."""
+        self.swagger = swagger
+        self._data = {}
         super(TornadoGenerator, self).__init__(swagger)
-        self.with_spec = False
-        self.with_ui = False
 
     def _dependence_callback(self, code):
-        if not isinstance(code, Schema):
-            return code
-        schemas = code
-        # schemas default key likes `('/some/path/{param}', 'method')`
-        # use flask endpoint to replace default validator's key,
-        # example: `('some_path_param', 'method')`
-        validators = OrderedDict()
-        for k, v in six.iteritems(schemas.data['validators']):
-            locations = {_location(loc): val for loc, val in six.iteritems(v)}
-            validators[(_path_to_endpoint(k[0]), k[1])] = locations
-
-        # filters
-        filters = OrderedDict()
-        for k, v in six.iteritems(schemas.data['filters']):
-            filters[(_path_to_endpoint(k[0]), k[1])] = v
-
-        # scopes
-        scopes = OrderedDict()
-        for k, v in six.iteritems(schemas.data['scopes']):
-            scopes[(_path_to_endpoint(k[0]), k[1])] = v
-
-        schemas.data['validators'] = validators
-        schemas.data['filters'] = filters
-        schemas.data['scopes'] = scopes
-        self.schemas = schemas
-        self.validators = validators
-        self.filters = filters
-        return schemas
+        """Handle dependency callback from SchemaGenerator."""
+        if isinstance(code, Schema):
+            self._data['definitions'] = code
 
     def _process_data(self):
-
-        views = []  # [{'endpoint':, 'name':, url: '', params: [], methods: {'get': {'requests': [], 'response'}}}, ..]
-
-        for paths, data in self.swagger.search(['paths', '*']):
-            swagger_path = paths[-1]
-            url, params = _swagger_to_tornado_url(swagger_path, data)
-            endpoint = _path_to_endpoint(swagger_path)
-            name = _path_to_resource_name(swagger_path)
-
-            methods = OrderedDict()
+        """Process the swagger data to extract necessary information."""
+        info = self.swagger.get('info', {})
+        title = info.get('title', 'api')
+        
+        # Package name from title
+        package = _remove_characters(title.lower(), ' ')
+        module = package
+        
+        self._data['package'] = package
+        self._data['module'] = module
+        self._data['title'] = title
+        self._data['version'] = info.get('version', '1.0.0')
+        
+        # Process paths
+        paths = self.swagger.get('paths', {})
+        processed_paths = []
+        
+        for path, path_item in paths.items():
+            url, params = _swagger_to_tornado_url(path, path_item)
+            endpoint = _path_to_endpoint(path)
+            resource_name = _path_to_resource_name(path)
+            
+            path_data = {
+                'path': path,
+                'url': url,
+                'params': params,
+                'endpoint': endpoint,
+                'resource_name': resource_name,
+                'operations': []
+            }
+            
             for method in SUPPORT_METHODS:
-                if method not in data:
-                    continue
-                methods[method] = {}
-                validator = self.validators.get((endpoint, method.upper()))
-                if validator:
-                    methods[method]['requests'] = list(validator.keys())
-
-                for status, res_data in six.iteritems(data[method].get('responses', {})):
-                    if isinstance(status, int) or status.isdigit():
-                        example = res_data.get('examples', {}).get('application/json')
-
-                        if not example:
-                            example = build_default(res_data.get('schema'))
-                        response = example, int(status), build_default(res_data.get('headers'))
-                        methods[method]['response'] = response
-                        break
-
-            views.append(dict(
-                url=url,
-                params=params,
-                endpoint=endpoint,
-                methods=methods,
-                name=name
-            ))
-
-        return views
+                if method in path_item:
+                    operation = path_item[method]
+                    operation_id = operation.get('operationId', endpoint + '_' + method)
+                    
+                    op_data = {
+                        'method': method,
+                        'operation_id': operation_id,
+                        'summary': operation.get('summary'),
+                        'description': operation.get('description'),
+                        'tags': operation.get('tags', []),
+                        'parameters': operation.get('parameters', []),
+                        'responses': operation.get('responses', {}),
+                        'security': operation.get('security', []),
+                    }
+                    
+                    # Process parameters
+                    for param in op_data['parameters']:
+                        param['location'] = _location(param.get('in', 'query'))
+                    
+                    path_data['operations'].append(op_data)
+            
+            if path_data['operations']:
+                processed_paths.append(path_data)
+        
+        self._data['paths'] = processed_paths
+        
+        # Get definitions
+        self._data['definitions'] = self.swagger.get('definitions', {})
+        
+        # Get host and base path
+        self._data['host'] = self.swagger.get('host', '')
+        self._data['base_path'] = self.swagger.get('base_path', '/')
+        self._data['schemes'] = self.swagger.get('schemes', ['http'])
+        
+        # Get security definitions
+        self._data['security_definitions'] = self.swagger.get('securityDefinitions', {})
+        
+        # Get OAuth scopes
+        self._data['oauth_scopes'] = self._get_oauth_scopes()
 
     def _get_oauth_scopes(self):
-        for path, scopes in self.swagger.search(('securityDefinitions', '*', 'scopes')):
-            return scopes
-        return None
+        """Get OAuth scopes from security definitions."""
+        scopes = []
+        security_definitions = self.swagger.get('securityDefinitions', {})
+        
+        for sec_name, sec_def in security_definitions.items():
+            if sec_def.get('type') == 'oauth2':
+                scp = sec_def.get('scopes', {})
+                for scope_name, scope_desc in scp.items():
+                    scopes.append({
+                        'scope': scope_name,
+                        'description': scope_desc,
+                        'security': sec_name
+                    })
+        
+        return scopes
 
     def _process(self):
-        views = self._process_data()
-        yield Router(dict(views=views, blueprint=self.swagger.module_name))
-        for view in views:
-            yield View(view, dist_env=dict(view=view['endpoint']))
-        if self.with_spec:
-            try:
-                import simplejson as json
-            except ImportError:
-                import json
-            swagger = {}
-            swagger.update(self.swagger.origin_data)
-            swagger.pop('host', None)
-            swagger.pop('schemes', None)
-            yield Specification(dict(swagger=json.dumps(swagger, indent=2)))
-
-        yield Validator()
-
-        yield Api()
-
-        yield Core()
-
-        yield Blueprint(dict(scopes_supported=self.swagger.scopes_supported))
-
-        yield App(dict(blueprint=self.swagger.module_name,
-                       base_path=self.swagger.base_path))
-
-        yield Requirements()
-
-        if self.with_ui:
-            yield UIIndex(dict(spec_path='/static/%s/swagger.json' % self.swagger.module_name))
+        """Process and generate all Tornado code files."""
+        self._process_data()
+        
+        # Generate Router
+        router = Router(self._data)
+        self._codes.append(router)
+        
+        # Generate Views for each path
+        for path_data in self._data['paths']:
+            for operation in path_data['operations']:
+                view_data = {
+                    'package': self._data['package'],
+                    'module': self._data['module'],
+                    'path': path_data['path'],
+                    'url': path_data['url'],
+                    'endpoint': path_data['endpoint'],
+                    'resource_name': path_data['resource_name'],
+                    'method': operation['method'],
+                    'operation_id': operation['operation_id'],
+                    'summary': operation['summary'],
+                    'description': operation['description'],
+                    'tags': operation['tags'],
+                    'parameters': operation['parameters'],
+                    'responses': operation['responses'],
+                    'security': operation['security'],
+                    'definitions': self._data['definitions'],
+                    'oauth_scopes': self._data.get('oauth_scopes', []),
+                }
+                view = View(view_data)
+                self._codes.append(view)
+        
+        # Generate Specification (swagger.json)
+        spec_data = {
+            'package': self._data['package'],
+            'module': self._data['module'],
+            'swagger': self.swagger
+        }
+        specification = Specification(spec_data)
+        self._codes.append(specification)
+        
+        # Generate Validator
+        validator_data = {
+            'package': self._data['package'],
+            'module': self._data['module'],
+            'definitions': self._data['definitions'],
+        }
+        validator = Validator(validator_data)
+        self._codes.append(validator)
+        
+        # Generate Api
+        api = Api(self._data)
+        self._codes.append(api)
+        
+        # Generate Blueprint
+        blueprint = Blueprint(self._data)
+        self._codes.append(blueprint)
+        
+        # Generate App
+        app = App(self._data)
+        self._codes.append(app)
+        
+        # Generate Requirements
+        requirements = Requirements(self._data)
+        self._codes.append(requirements)
+        
+        # Generate Core
+        core = Core(self._data)
+        self._codes.append(core)
+        
+        # Generate UIIndex
+        ui_data = {
+            'package': self._data['package'],
+            'module': self._data['module'],
+        }
+        ui_index = UIIndex(ui_data)
+        self._codes.append(ui_index)
