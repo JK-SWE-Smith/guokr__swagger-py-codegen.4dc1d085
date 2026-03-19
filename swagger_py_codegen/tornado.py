@@ -76,7 +76,6 @@ class UIIndex(Code):
 def _swagger_to_tornado_url(url, swagger_path_node):
     node = swagger_path_node
     params = re.findall(r'\{([^\}]+?)\}', url)
-    url = re.sub(r'{(.*?)}', '<<\\1>>', url)
 
     def _type(parameters):
         for p in parameters:
@@ -91,7 +90,7 @@ def _swagger_to_tornado_url(url, swagger_path_node):
     for k in SUPPORT_METHODS:
         if k in node:
             for old, new in _type(node[k].get('parameters', [])):
-                url = url.replace(old, new)
+                pass
 
     return url, params
 
