@@ -18,28 +18,6 @@ class Schema(Code):
 
 def _parameters_to_schemas(params):
     locations = ['body', 'header', 'formData', 'query']
-    for location in locations:
-        required = []
-        properties = {}
-        for param in params:
-            if param.get('in') != location:
-                continue
-            if location == 'body':
-                # schema is required `in` is `body`
-                yield location, param['schema']
-                continue
-            # prop = param.copy()
-            # If the parameter is referanced more than once,it would be format only once.
-            prop = copy.deepcopy(param)
-            prop.pop('in')
-            if param.get('required'):
-                required.append(param['name'])
-                prop.pop('required')
-            properties[prop['name']] = prop
-            prop.pop('name')
-        if len(properties) == 0:
-            continue
-        yield location, dict(required=required, properties=properties)
 
 
 def build_data(swagger):
