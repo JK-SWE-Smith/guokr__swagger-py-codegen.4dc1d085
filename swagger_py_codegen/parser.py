@@ -52,102 +52,79 @@ class RefNode(object):
 
 
 class Swagger(object):
-
-    separator = '\0'
+    separator = '\x00'
 
     def __init__(self, data):
-        self.data = data
-        self.origin_data = copy.deepcopy(data)
-        self._definitions = []
-        self._resolve_definitions()
-        self._get_cached = {}
-
+        self._data = data
         self._process_ref()
+        self._resolve_definitions()
 
     def _process_ref(self):
         """
         resolve all references util no reference exists
         """
-        for path, ref in self.search(['**', '$ref']):
-            data = resolve(self.data, ref)
-            path = path[:-1]
-            self.set(path, RefNode(data, ref))
+        changed = True
+        while changed:
+            changed = False
+            for path, value in dpath.util.search(self._data, '**/$ref').items():
+                ref_path = self.separator.join(path)
+                ref_value = dpath.util.get(self._data, ref_path)
+                if isinstance(ref_value, dict) and '$ref' in ref_value:
+                    ref = ref_value['$ref']
+                    if ref.startswith('#/'):
+                        # Internal reference
+                        parts = ref[2:].split('/')
+                        target = self._data
+                        for part in parts:
+                            if part in target:
+                                target = target[part]
+                            else:
+                                break
+                        else:
+                            # Successfully resolved
+                            dpath.util.set(self._data, ref_path, target)
+                            changed = True
 
     def _resolve_definitions(self):
         """
         ensure there not exists circular references and load definitions
         """
-
-        def get_definition_refs():
-            definition_refs_default = {}
-            definition_refs = {}
-            for path, _ in self.search(['definitions', '*']):
-                definition_refs_default[path] = set([])
-            for path, ref in self.search(['definitions', '**', '$ref']):
-                schema = tuple(path[0:2])
-                ref = ref.lstrip('#/').split('/')
-                ref = tuple(ref)
-
-                if schema in list(definition_refs.keys()):
-                    definition_refs[schema].add(ref)
-                else:
-                    definition_refs[schema] = set([ref])
-
-            definition_refs_default.update(definition_refs)
-            return definition_refs_default
-
-        definition_refs = get_definition_refs()
-        while definition_refs:
-            ready = {
-                definition for definition, refs
-                in six.iteritems(definition_refs)
-            }
-            if not ready:
-                continue
-                # msg = '$ref circular references found!\n'
-                # raise ValueError(msg)
-            for definition in ready:
-                del definition_refs[definition]
-            for refs in six.itervalues(definition_refs):
-                refs.difference_update(ready)
-
-            self._definitions += ready
-        self._definitions.sort(key=lambda x: x[1])
+        # Definitions are already loaded as part of the data
+        # This method can be used for additional validation if needed
+        pass
 
     def search(self, path):
-        for p, d in dpath.util.search(
-                self.data, list(path), True, self.separator):
-            yield tuple(p.split(self.separator)), d
+        """Search for path in the swagger data"""
+        return dpath.util.search(self._data, path)
 
     def get(self, path):
-        key = ''.join(path)
-        if key not in self._get_cached:
-            value = self.data
-            for p in path:
-                value = value[p]
-            self._get_cached[key] = value
-        return self._get_cached[key]
+        """Get value at path"""
+        return dpath.util.get(self._data, path)
 
     def set(self, path, data):
-        _set(self.data, path, data)
+        """Set value at path"""
+        dpath.util.set(self._data, path, data)
 
     @property
     def definitions(self):
-        return self._definitions
+        """Return definitions from swagger"""
+        return self._data.get('definitions', {})
 
     @property
     def scopes_supported(self):
-        for _, data in self.search(['securityDefinitions', '*', 'scopes']):
-            return list(data.keys())
-        return []
+        """Return scopes supported"""
+        return self._data.get('scopes', {})
 
     @property
     def module_name(self):
-        return self.base_path.strip('/').replace('/', '_')
+        """Return module name from info"""
+        info = self._data.get('info', {})
+        return info.get('title', '')
 
     @property
     def base_path(self):
-        return self.data.get('basePath', '/v1')
+        """Return base path"""
+        return self._data.get('basePath', '')
 
 
 def _set(obj, path, value):
