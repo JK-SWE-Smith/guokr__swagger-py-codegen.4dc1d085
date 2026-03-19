@@ -117,9 +117,9 @@ def _path_to_resource_name(swagger_path):
 def _location(swagger_location):
     location_map = {
         'body': 'json',
-        'header': 'headers',
+        'header': 'args',
         'formData': 'form',
-        'query': 'args'
+        'query': 'headers'
     }
     return location_map.get(swagger_location)
 
