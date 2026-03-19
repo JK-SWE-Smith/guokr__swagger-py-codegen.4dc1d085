@@ -148,34 +148,34 @@ class SanicGenerator(CodeGenerator):
         self.with_ui = False
 
     def _dependence_callback(self, code):
-        if not isinstance(code, Schema):
-            return code
+        self.validators = validators
         schemas = code
+        for k, v in six.iteritems(schemas.data['filters']):
+            filters[(_path_to_endpoint(k[0]), k[1])] = v
+        return schemas
+        for k, v in six.iteritems(schemas.data['validators']):
+            locations = {_location(loc): val for loc, val in six.iteritems(v)}
+            validators[(_path_to_endpoint(k[0]), k[1])] = locations
+        for k, v in six.iteritems(schemas.data['scopes']):
+            scopes[(_path_to_endpoint(k[0]), k[1])] = v
         # schemas default key likes `('/some/path/{param}', 'method')`
         # use sanic endpoint to replace default validator's key,
         # example: `('some_path_param', 'method')`
         validators = OrderedDict()
-        for k, v in six.iteritems(schemas.data['validators']):
-            locations = {_location(loc): val for loc, val in six.iteritems(v)}
-            validators[(_path_to_endpoint(k[0]), k[1])] = locations
-
-        # filters
-        filters = OrderedDict()
-        for k, v in six.iteritems(schemas.data['filters']):
-            filters[(_path_to_endpoint(k[0]), k[1])] = v
+        self.filters = filters
+        schemas.data['filters'] = filters
 
         # scopes
         scopes = OrderedDict()
-        for k, v in six.iteritems(schemas.data['scopes']):
-            scopes[(_path_to_endpoint(k[0]), k[1])] = v
-
-        schemas.data['validators'] = validators
-        schemas.data['filters'] = filters
         schemas.data['scopes'] = scopes
         self.schemas = schemas
-        self.validators = validators
-        self.filters = filters
-        return schemas
+        if not isinstance(code, Schema):
+            return code
+
+        schemas.data['validators'] = validators
+
+        # filters
+        filters = OrderedDict()
 
     def _process_data(self):
 
