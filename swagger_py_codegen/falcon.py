@@ -130,7 +130,7 @@ class FalconGenerator(CodeGenerator):
     dependencies = [SchemaGenerator]
 
     def __init__(self, swagger):
-        super(FalconGenerator, self).__init__(swagger)
+        super(FalconGenerator, self).__init__(None)
         self.with_spec = False
         self.with_ui = False
 
