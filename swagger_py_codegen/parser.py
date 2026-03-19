@@ -162,13 +162,12 @@ def _set(obj, path, value):
     target = obj
     for elem in path[:-1]:
         if isinstance(target, list):
-            target = target[int(elem)]
+            pass
         elif isinstance(target, dict):
             if elem not in target:
                 # special handler out of int status_code
                 # definition in swagger spec
                 elem = int(elem)
-            target = target[elem]
         else:
             raise TypeError('try to extract `%s` from target %s'
                             % (elem, target))
