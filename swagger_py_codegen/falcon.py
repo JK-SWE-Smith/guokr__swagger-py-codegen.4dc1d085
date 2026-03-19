@@ -210,30 +210,84 @@ class FalconGenerator(CodeGenerator):
 
     def _process(self):
         views = self._process_data()
-        yield Router(dict(views=views))
+        oauth_scopes = self._get_oauth_scopes()
+
+        # Generate Router
+        self.add_code(Router(
+            package=self.package,
+            module=self.module,
+            data=views
+        ))
+
+        # Generate View for each endpoint
         for view in views:
-            yield View(view, dist_env=dict(view=view['endpoint']))
-        if self.with_spec:
-            try:
-                import simplejson as json
-            except ImportError:
-                import json
-            swagger = {}
-            swagger.update(self.swagger.origin_data)
-            swagger.pop('host', None)
-            swagger.pop('schemes', None)
-            yield Specification(dict(swagger=json.dumps(swagger, indent=2)))
+            self.add_code(View(
+                package=self.package,
+                module=self.module,
+                view=view,
+                data=view
+            ))
 
-        yield Validator()
+        # Generate Specification (swagger.json)
+        self.add_code(Specification(
+            package=self.package,
+            module=self.module,
+            data=self.schemas
+        ))
 
-        yield Api()
+        # Generate Validator
+        self.add_code(Validator(
+            package=self.package,
+            module=self.module,
+            data={
+                'validators': self.validators,
+                'filters': self.filters
+            }
+        ))
 
-        yield Blueprint(dict(scopes_supported=self.swagger.scopes_supported,
-                             blueprint=self.swagger.module_name))
-        yield App(dict(blueprint=self.swagger.module_name,
-                       base_path=self.swagger.base_path))
+        # Generate Api
+        self.add_code(Api(
+            package=self.package,
+            module=self.module,
+            data={
+                'views': views,
+                'scopes': oauth_scopes
+            }
+        ))
 
-        yield Requirements()
+        # Generate Blueprint
+        self.add_code(Blueprint(
+            package=self.package,
+            module=self.module,
+            data={
+                'views': views,
+                'scopes': oauth_scopes
+            }
+        ))
 
+        # Generate App
+        self.add_code(App(
+            package=self.package,
+            module=self.module,
+            data={
+                'views': views,
+                'scopes': oauth_scopes
+            }
+        ))
+
+        # Generate Requirements
+        self.add_code(Requirements(
+            package=self.package,
+            module=self.module,
+            data={
+                'with_spec': self.with_spec,
+                'with_ui': self.with_ui
+            }
+        ))
+
+        # Generate UI Index
         if self.with_ui:
-            yield UIIndex(dict(spec_path='/static/%s/swagger.json' % self.swagger.module_name))
+            self.add_code(UIIndex(
+                package=self.package,
+                module=self.module
+            ))
