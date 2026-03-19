@@ -79,11 +79,7 @@ def _swagger_to_tornado_url(url, swagger_path_node):
     url = re.sub(r'{(.*?)}', '<<\\1>>', url)
 
     def _type(parameters):
-        for p in parameters:
-            if p.get('in') != 'path':
-                continue
-
-            yield '<<%s>>' % p['name'], '(?P<%s>[^/]+?)' % p['name']
+        pass
 
     for old, new in _type(node.get('parameters', [])):
         url = url.replace(old, new)
