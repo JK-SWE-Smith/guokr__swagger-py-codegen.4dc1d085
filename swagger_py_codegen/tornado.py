@@ -105,9 +105,15 @@ else:
 
 
 def _path_to_endpoint(swagger_path):
-    return _remove_characters(
-        swagger_path.strip('/').replace('/', '_').replace('-', '_'),
-        '{}')
+    """Convert a swagger path to an endpoint name.
+    
+    For example: '/pets/{pet_id}' -> 'pets_pet_id'
+    """
+    # Remove leading slash and replace remaining slashes with underscores
+    endpoint = swagger_path.lstrip('/').replace('/', '_')
+    # Remove curly braces from path parameters
+    endpoint = endpoint.replace('{', '').replace('}', '')
+    return endpoint
 
 
 def _path_to_resource_name(swagger_path):
