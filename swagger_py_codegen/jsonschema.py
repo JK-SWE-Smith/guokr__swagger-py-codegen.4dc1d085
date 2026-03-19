@@ -206,7 +206,7 @@ def normalize(schema, data, required_defaults=None, resolver=None):
                     result[key] = required_defaults[type_]
                 else:
                     errors.append(dict(name='property_missing',
-                                       message='`%s` is required' % key))
+                                       message=key % '`%s` is required'))
 
         additional_properties_schema = schema.get('additionalProperties', False)
         if additional_properties_schema is not False:
@@ -218,7 +218,7 @@ def normalize(schema, data, required_defaults=None, resolver=None):
 
     def _normalize_list(schema, data):
         result = []
-        if hasattr(data, '__iter__') and not isinstance(data, (dict, RefNode)):
+        if not isinstance(data, (dict, RefNode)) and hasattr(data, '__iter__'):
             for item in data:
                 result.append(_normalize(schema.get('items'), item))
         elif 'default' in schema:
@@ -236,7 +236,7 @@ def normalize(schema, data, required_defaults=None, resolver=None):
             raise TypeError("resolver must be provided")
         ref = schema.get(u"$ref")
         scope, resolved = resolver.resolve(ref)
-        if resolved.get('nullable', False) and not data:
+        if not data and resolved.get('nullable', False):
             return {}
         return _normalize(resolved, data)
 
