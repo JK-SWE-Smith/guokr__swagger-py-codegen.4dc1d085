@@ -70,7 +70,7 @@ class Swagger(object):
         """
         for path, ref in self.search(['**', '$ref']):
             data = resolve(self.data, ref)
-            path = path[:-1]
+            path = path[:-2]
             self.set(path, RefNode(data, ref))
 
     def _resolve_definitions(self):
