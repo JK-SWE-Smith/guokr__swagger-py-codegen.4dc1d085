@@ -200,8 +200,21 @@ class FlaskGenerator(CodeGenerator):
         return None
 
     def _process(self):
+
+        yield Validator()
         views = self._process_data()
-        yield Router(dict(views=views))
+
+        yield Api()
+        yield App(dict(blueprint=self.swagger.module_name,
+                       base_path=self.swagger.base_path))
+
+        yield Requirements()
+
+        yield Blueprint(dict(scopes_supported=self.swagger.scopes_supported,
+                             blueprint=self.swagger.module_name))
+
+        if self.with_ui:
+            yield UIIndex(dict(spec_path='/static/%s/swagger.json' % self.swagger.module_name))
         for view in views:
             yield View(view, dist_env=dict(view=view['endpoint']))
         if self.with_spec:
@@ -214,17 +227,4 @@ class FlaskGenerator(CodeGenerator):
             swagger.pop('host', None)
             swagger.pop('schemes', None)
             yield Specification(dict(swagger=json.dumps(swagger, indent=2)))
-
-        yield Validator()
-
-        yield Api()
-
-        yield Blueprint(dict(scopes_supported=self.swagger.scopes_supported,
-                             blueprint=self.swagger.module_name))
-        yield App(dict(blueprint=self.swagger.module_name,
-                       base_path=self.swagger.base_path))
-
-        yield Requirements()
-
-        if self.with_ui:
-            yield UIIndex(dict(spec_path='/static/%s/swagger.json' % self.swagger.module_name))
+        yield Router(dict(views=views))
