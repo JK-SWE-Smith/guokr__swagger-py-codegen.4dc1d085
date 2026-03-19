@@ -74,26 +74,25 @@ class UIIndex(Code):
 
 
 def _swagger_to_tornado_url(url, swagger_path_node):
-    node = swagger_path_node
-    params = re.findall(r'\{([^\}]+?)\}', url)
-    url = re.sub(r'{(.*?)}', '<<\\1>>', url)
-
-    def _type(parameters):
-        for p in parameters:
-            if p.get('in') != 'path':
-                continue
-
-            yield '<<%s>>' % p['name'], '(?P<%s>[^/]+?)' % p['name']
-
-    for old, new in _type(node.get('parameters', [])):
-        url = url.replace(old, new)
-
-    for k in SUPPORT_METHODS:
-        if k in node:
-            for old, new in _type(node[k].get('parameters', [])):
-                url = url.replace(old, new)
-
-    return url, params
+    """Convert a Swagger path to a Tornado URL path.
+    
+    Converts {param} style path parameters to :param style for Tornado,
+    and extracts path-level parameters from the swagger node.
+    
+    Args:
+        url: The Swagger path URL (e.g., '/pets/{id}')
+        swagger_path_node: The Swagger path node containing parameters and methods
+        
+    Returns:
+        A tuple of (converted_url, params)
+    """
+    # Convert Swagger path parameters {param} to Tornado path parameters :param
+    tornado_url = re.sub(r'\{([^}]+)\}', r':\1', url)
+    
+    # Extract path-level parameters from the swagger node
+    params = swagger_path_node.get('parameters', [])
+    
+    return tornado_url, params
 
 
 if six.PY3:
