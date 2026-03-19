@@ -119,9 +119,13 @@ else:
 
 
 def _path_to_endpoint(swagger_path):
-    return _remove_characters(
-        swagger_path.strip('/').replace('/', '_').replace('-', '_'),
-        '{}')
+    """Convert a swagger path to a sanic endpoint identifier.
+    
+    Example: '/pets/{petId}' -> 'pets_petId'
+    """
+    # Replace '/' with '_' and remove '{', '}', then titlecase
+    endpoint = swagger_path.replace('/', '_').replace('{', '').replace('}', '')
+    return _remove_characters(endpoint.title(), '_-')
 
 
 def _path_to_resource_name(swagger_path):
