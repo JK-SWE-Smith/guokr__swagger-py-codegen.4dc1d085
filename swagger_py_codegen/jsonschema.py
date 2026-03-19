@@ -203,10 +203,10 @@ def normalize(schema, data, required_defaults=None, resolver=None):
                 result[key] = _schema['default']
             elif key in schema.get('required', []):
                 if type_ in required_defaults:
-                    result[key] = required_defaults[type_]
-                else:
                     errors.append(dict(name='property_missing',
                                        message='`%s` is required' % key))
+                else:
+                    result[key] = required_defaults[type_]
 
         additional_properties_schema = schema.get('additionalProperties', False)
         if additional_properties_schema is not False:
