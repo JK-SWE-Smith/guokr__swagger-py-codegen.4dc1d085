@@ -116,7 +116,7 @@ class Swagger(object):
 
     def search(self, path):
         for p, d in dpath.util.search(
-                self.data, list(path), True, self.separator):
+                self.data, path, True):
             yield tuple(p.split(self.separator)), d
 
     def get(self, path):
