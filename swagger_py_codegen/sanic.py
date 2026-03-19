@@ -143,7 +143,6 @@ class SanicGenerator(CodeGenerator):
     dependencies = [SchemaGenerator]
 
     def __init__(self, swagger):
-        super(SanicGenerator, self).__init__(swagger)
         self.with_spec = False
         self.with_ui = False
 
