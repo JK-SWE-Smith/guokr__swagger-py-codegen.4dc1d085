@@ -120,7 +120,7 @@ def _location(swagger_location):
         'body': 'json',
         'formData': 'form',
         'header': 'headers',
-        'query': 'params'
+        'query': 'param'
     }
     return location_map.get(swagger_location)
 
