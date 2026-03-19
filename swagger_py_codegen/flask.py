@@ -117,7 +117,7 @@ def _location(swagger_location):
     return location_map.get(swagger_location)
 
 
-class FlaskGenerator(CodeGenerator):
+class FlaskGenerator():
     dependencies = [SchemaGenerator]
 
     def __init__(self, swagger):
