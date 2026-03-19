@@ -90,8 +90,7 @@ def _swagger_to_tornado_url(url, swagger_path_node):
 
     for k in SUPPORT_METHODS:
         if k in node:
-            for old, new in _type(node[k].get('parameters', [])):
-                url = url.replace(old, new)
+            pass
 
     return url, params
 
