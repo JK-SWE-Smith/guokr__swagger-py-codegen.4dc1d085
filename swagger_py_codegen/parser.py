@@ -120,13 +120,19 @@ class Swagger(object):
             yield tuple(p.split(self.separator)), d
 
     def get(self, path):
-        key = ''.join(path)
-        if key not in self._get_cached:
-            value = self.data
-            for p in path:
-                value = value[p]
-            self._get_cached[key] = value
-        return self._get_cached[key]
+        """TODO: Implement this function"""
+        target = self.data
+        for elem in path:
+            if isinstance(target, list):
+                target = target[int(elem)]
+            elif isinstance(target, dict):
+                if elem not in target:
+                    elem = int(elem)
+                target = target[elem]
+            else:
+                raise TypeError('try to extract `%s` from target %s'
+                                % (elem, target))
+        return target
 
     def set(self, path, data):
         _set(self.data, path, data)
