@@ -62,11 +62,6 @@ def build_data(swagger):
                 continue
             method_param = []
 
-            try:
-                method_param = swagger.get(p + ('parameters',))
-            except KeyError:
-                pass
-
             endpoint = p[1]  # p: ('paths', '/some/path', 'method')
             method = p[-1].upper()
             # parameters as schema
