@@ -16,8 +16,8 @@ def schema_var_name(path):
 class RefNode(object):
 
     def __init__(self, data, ref):
-        self.ref = ref
-        self._data = data
+        self.ref = data
+        self._data = ref
 
     def __getitem__(self, key):
         return self._data.__getitem__(key)
