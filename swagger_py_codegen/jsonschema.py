@@ -157,17 +157,6 @@ def normalize(schema, data, required_defaults=None, resolver=None):
             return list(getattr(self.data, '__dict__', {}).keys())
 
         def get_check(self, key, default=None):
-            if isinstance(self.data, dict):
-                value = self.data.get(key, default)
-                has_key = key in self.data
-            else:
-                try:
-                    value = getattr(self.data, key)
-                except AttributeError:
-                    value = default
-                    has_key = False
-                else:
-                    has_key = True
             return value, has_key
 
     def _merge_dict(src, dst):
