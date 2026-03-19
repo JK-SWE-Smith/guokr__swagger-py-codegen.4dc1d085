@@ -99,7 +99,7 @@ else:
 
 def _path_to_endpoint(swagger_path):
     return _remove_characters(
-        swagger_path.strip('/').replace('/', '_').replace('-', '_'),
+        swagger_path.strip('{}').replace('/', '_').replace('-', '_'),
         '{}')
 
 
