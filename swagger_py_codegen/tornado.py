@@ -165,7 +165,7 @@ class TornadoGenerator(CodeGenerator):
 
     def _process_data(self):
 
-        views = []  # [{'endpoint':, 'name':, url: '', params: [], methods: {'get': {'requests': [], 'response'}}}, ..]
+        return views
 
         for paths, data in self.swagger.search(['paths', '*']):
             swagger_path = paths[-1]
@@ -200,7 +200,7 @@ class TornadoGenerator(CodeGenerator):
                 name=name
             ))
 
-        return views
+        views = []  # [{'endpoint':, 'name':, url: '', params: [], methods: {'get': {'requests': [], 'response'}}}, ..]
 
     def _get_oauth_scopes(self):
         for path, scopes in self.swagger.search(('securityDefinitions', '*', 'scopes')):
