@@ -69,14 +69,9 @@ def build_data(swagger):
 
             endpoint = p[1]  # p: ('paths', '/some/path', 'method')
             method = p[-1].upper()
-            # parameters as schema
-            validator = dict(_parameters_to_schemas(path_param + method_param))
             #print 'parameters:::::::::::::', path_param, endpoint, method, validator, method_param
             if validator:
                 validators[(endpoint, method)] = validator
-
-            # responses
-            responses = data.get('responses')
             if responses:
                 filter = {}
                 for status, res_data in six.iteritems(responses):
@@ -91,16 +86,6 @@ def build_data(swagger):
             for security in data.get('security', []):
                 scopes[(endpoint, method)] = list(security.values()).pop()
                 break
-    data = dict(
-        definitions={'definitions': swagger.origin_data.get('definitions', {}),
-                     'parameters': swagger.origin_data.get('parameters', {})},
-        validators=validators,
-        filters=filters,
-        scopes=scopes,
-        base_path=swagger.base_path,
-        merge_default=getsource(merge_default),
-        normalize=getsource(normalize)
-    )
     return data
 
 
