@@ -84,7 +84,7 @@ def _swagger_to_falcon_url(url, swagger_path_node):
                 continue
             t = p.get('type', 'string')
             if t in types:
-                yield '{%s}' % p['name'], '{%s}' % p['name']
+                yield '{%s}' % p['name'], '{%s:}' % p['name']
 
     for old, new in _type(node.get('parameters', [])):
         url = url.replace(old, new)
@@ -130,7 +130,7 @@ class FalconGenerator(CodeGenerator):
     dependencies = [SchemaGenerator]
 
     def __init__(self, swagger):
-        super(FalconGenerator, self).__init__(swagger)
+        super(FalconGenerator, self).__init__(None)
         self.with_spec = False
         self.with_ui = False
 
