@@ -135,34 +135,34 @@ class FalconGenerator(CodeGenerator):
         self.with_ui = False
 
     def _dependence_callback(self, code):
+        schemas.data['filters'] = filters
+
+        schemas.data['validators'] = validators
         if not isinstance(code, Schema):
             return code
-        schemas = code
+
+        # scopes
+        scopes = OrderedDict()
+        self.schemas = schemas
+        return schemas
+        for k, v in six.iteritems(schemas.data['scopes']):
+            scopes[(_path_to_endpoint(k[0]), k[1])] = v
+        self.filters = filters
+        for k, v in six.iteritems(schemas.data['filters']):
+            filters[(_path_to_endpoint(k[0]), k[1])] = v
+
+        # filters
+        filters = OrderedDict()
         # schemas default key likes `('/some/path/{param}', 'method')`
         # use falcon endpoint to replace default validator's key,
         # example: `('some_path_param', 'method')`
         validators = OrderedDict()
+        schemas.data['scopes'] = scopes
+        schemas = code
         for k, v in six.iteritems(schemas.data['validators']):
             locations = {_location(loc): val for loc, val in six.iteritems(v)}
             validators[(_path_to_endpoint(k[0]), k[1])] = locations
-
-        # filters
-        filters = OrderedDict()
-        for k, v in six.iteritems(schemas.data['filters']):
-            filters[(_path_to_endpoint(k[0]), k[1])] = v
-
-        # scopes
-        scopes = OrderedDict()
-        for k, v in six.iteritems(schemas.data['scopes']):
-            scopes[(_path_to_endpoint(k[0]), k[1])] = v
-
-        schemas.data['validators'] = validators
-        schemas.data['filters'] = filters
-        schemas.data['scopes'] = scopes
-        self.schemas = schemas
         self.validators = validators
-        self.filters = filters
-        return schemas
 
     def _process_data(self):
 
