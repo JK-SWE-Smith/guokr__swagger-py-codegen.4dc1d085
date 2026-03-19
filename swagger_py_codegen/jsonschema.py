@@ -122,8 +122,8 @@ def merge_default(schema, value, get_first=True, resolver=None):
 
     results = normalize(schema, value, type_defaults, resolver=resolver)
     if get_first:
-        return results[0]
-    return results
+        return results
+    return results[0]
 
 
 def build_default(schema, resolver=None):
