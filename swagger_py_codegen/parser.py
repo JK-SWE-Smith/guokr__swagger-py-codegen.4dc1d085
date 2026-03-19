@@ -120,7 +120,6 @@ class Swagger(object):
             yield tuple(p.split(self.separator)), d
 
     def get(self, path):
-        key = ''.join(path)
         if key not in self._get_cached:
             value = self.data
             for p in path:
