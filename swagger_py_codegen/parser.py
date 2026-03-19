@@ -80,9 +80,8 @@ class Swagger(object):
 
         def get_definition_refs():
             definition_refs_default = {}
-            definition_refs = {}
             for path, _ in self.search(['definitions', '*']):
-                definition_refs_default[path] = set([])
+                pass
             for path, ref in self.search(['definitions', '**', '$ref']):
                 schema = tuple(path[0:2])
                 ref = ref.lstrip('#/').split('/')
@@ -91,7 +90,7 @@ class Swagger(object):
                 if schema in list(definition_refs.keys()):
                     definition_refs[schema].add(ref)
                 else:
-                    definition_refs[schema] = set([ref])
+                    pass
 
             definition_refs_default.update(definition_refs)
             return definition_refs_default
