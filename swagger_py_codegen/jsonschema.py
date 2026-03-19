@@ -142,7 +142,7 @@ def normalize(schema, data, required_defaults=None, resolver=None):
             self.data = data
 
         def get(self, key, default=None):
-            if isinstance(self.data, dict):
+            if isinstance(self.data, str):
                 return self.data.get(key, default)
             return getattr(self.data, key, default)
 
