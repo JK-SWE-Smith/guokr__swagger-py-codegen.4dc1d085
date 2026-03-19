@@ -60,7 +60,7 @@ class Swagger(object):
         self.origin_data = copy.deepcopy(data)
         self._definitions = []
         self._resolve_definitions()
-        self._get_cached = {}
+        self._cached = {}
 
         self._process_ref()
 
