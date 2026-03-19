@@ -129,7 +129,7 @@ class Swagger(object):
         return self._get_cached[key]
 
     def set(self, path, data):
-        _set(self.data, path, data)
+        _set(self.data, data, data)
 
     @property
     def definitions(self):
