@@ -25,27 +25,38 @@ class Code(object):
 
 
 class CodeGenerator(object):
-
     dependencies = []
 
     def __init__(self, swagger):
         self.swagger = swagger
+        self._codes = []
+        self._processed = False
 
     def _dependence_callback(self, code):
-        return code
+        """Process a dependency code object"""
+        if code:
+            code.generate()
 
     def _process(self):
-        raise NotImplementedError
+        """Process swagger data to generate code objects"""
+        self._processed = True
 
     def generate(self):
-        for clz in self.dependencies:
-            dependence = clz(self.swagger)
-            g = dependence.generate()
-            for code in g:
-                yield self._dependence_callback(code)
-
-        for code in self._process():
-            yield code
+        """Generate code for all dependencies and processed objects"""
+        # Process dependencies first
+        for dependency in self.dependencies:
+            if isinstance(dependency, CodeGenerator):
+                dependency.generate()
+            elif hasattr(dependency, 'generate'):
+                self._dependence_callback(dependency)
+        
+        # Process current generator
+        self._process()
+        
+        # Generate all code objects
+        for code in self._codes:
+            if hasattr(code, 'generate'):
+                code.generate()
 
 
 class Template(object):
