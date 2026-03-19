@@ -129,9 +129,11 @@ class TornadoGenerator(CodeGenerator):
     dependencies = [SchemaGenerator]
 
     def __init__(self, swagger):
+        """TODO: Implement this function"""
         super(TornadoGenerator, self).__init__(swagger)
-        self.with_spec = False
-        self.with_ui = False
+        self.schemas = None
+        self.validators = {}
+        self.filters = {}
 
     def _dependence_callback(self, code):
         if not isinstance(code, Schema):
