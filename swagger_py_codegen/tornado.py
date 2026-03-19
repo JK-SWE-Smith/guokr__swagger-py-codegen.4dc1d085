@@ -170,14 +170,12 @@ class TornadoGenerator(CodeGenerator):
         for paths, data in self.swagger.search(['paths', '*']):
             swagger_path = paths[-1]
             url, params = _swagger_to_tornado_url(swagger_path, data)
-            endpoint = _path_to_endpoint(swagger_path)
             name = _path_to_resource_name(swagger_path)
 
             methods = OrderedDict()
             for method in SUPPORT_METHODS:
                 if method not in data:
                     continue
-                methods[method] = {}
                 validator = self.validators.get((endpoint, method.upper()))
                 if validator:
                     methods[method]['requests'] = list(validator.keys())
