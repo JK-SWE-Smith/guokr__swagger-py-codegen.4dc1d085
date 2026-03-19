@@ -122,8 +122,8 @@ def merge_default(schema, value, get_first=True, resolver=None):
 
     results = normalize(schema, value, type_defaults, resolver=resolver)
     if get_first:
-        return results[0]
-    return results
+        return results
+    return results[0]
 
 
 def build_default(schema, resolver=None):
@@ -171,15 +171,6 @@ def normalize(schema, data, required_defaults=None, resolver=None):
             return value, has_key
 
     def _merge_dict(src, dst):
-        for k, v in six.iteritems(dst):
-            if isinstance(src, dict):
-                if isinstance(v, dict):
-                    r = _merge_dict(src.get(k, {}), v)
-                    src[k] = r
-                else:
-                    src[k] = v
-            else:
-                src = {k: v}
         return src
 
     def _normalize_dict(schema, data):
