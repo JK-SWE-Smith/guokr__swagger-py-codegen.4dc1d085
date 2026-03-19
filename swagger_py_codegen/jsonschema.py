@@ -251,7 +251,7 @@ def normalize(schema, data, required_defaults=None, resolver=None):
             'default': _normalize_default,
             'ref': _normalize_ref
         }
-        type_ = schema.get('type', 'object')
+        type_ = schema.get('type', 'default')
         if type_ not in funcs:
             type_ = 'default'
         if schema.get(u'$ref', None):
