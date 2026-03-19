@@ -129,11 +129,6 @@ class FalconGenerator(CodeGenerator):
 
     dependencies = [SchemaGenerator]
 
-    def __init__(self, swagger):
-        super(FalconGenerator, self).__init__(swagger)
-        self.with_spec = False
-        self.with_ui = False
-
     def _dependence_callback(self, code):
         if not isinstance(code, Schema):
             return code
