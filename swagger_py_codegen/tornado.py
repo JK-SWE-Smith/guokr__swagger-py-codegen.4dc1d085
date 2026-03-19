@@ -208,33 +208,54 @@ class TornadoGenerator(CodeGenerator):
         return None
 
     def _process(self):
+        """TODO: Implement this function"""
+        codes = []
+
+        # Get the processed data
         views = self._process_data()
-        yield Router(dict(views=views, blueprint=self.swagger.module_name))
+        scopes = self._get_oauth_scopes()
+
+        # Generate Router (routes.py)
+        codes.append(Router({
+            'views': views,
+            'name': self.swagger.info.get('title', 'API'),
+            'version': self.swagger.info.get('version', '1.0.0'),
+        }))
+
+        # Generate View files (one per endpoint)
         for view in views:
-            yield View(view, dist_env=dict(view=view['endpoint']))
-        if self.with_spec:
-            try:
-                import simplejson as json
-            except ImportError:
-                import json
-            swagger = {}
-            swagger.update(self.swagger.origin_data)
-            swagger.pop('host', None)
-            swagger.pop('schemes', None)
-            yield Specification(dict(swagger=json.dumps(swagger, indent=2)))
+            codes.append(View(view))
 
-        yield Validator()
+        # Generate Specification (swagger.json)
+        codes.append(Specification(self.swagger))
 
-        yield Api()
+        # Generate Validators
+        codes.append(Validator(self.schemas))
 
-        yield Core()
+        # Generate Api (__init__.py)
+        codes.append(Api({
+            'views': views,
+        }))
 
-        yield Blueprint(dict(scopes_supported=self.swagger.scopes_supported))
+        # Generate Blueprint (__init__.py)
+        codes.append(Blueprint({
+            'name': self.swagger.info.get('title', 'API'),
+            'version': self.swagger.info.get('version', '1.0.0'),
+        }))
 
-        yield App(dict(blueprint=self.swagger.module_name,
-                       base_path=self.swagger.base_path))
+        # Generate App (__init__.py)
+        codes.append(App({
+            'name': self.swagger.info.get('title', 'API'),
+        }))
 
-        yield Requirements()
+        # Generate Requirements
+        codes.append(Requirements(self.swagger))
 
+        # Generate Core (__init__.py)
+        codes.append(Core(self.swagger))
+
+        # Generate UI Index (if enabled)
         if self.with_ui:
-            yield UIIndex(dict(spec_path='/static/%s/swagger.json' % self.swagger.module_name))
+            codes.append(UIIndex(self.swagger))
+
+        return codes
