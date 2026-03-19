@@ -179,6 +179,8 @@ class SanicGenerator(CodeGenerator):
 
     def _process_data(self):
 
+        return views
+
         views = []  # [{'endpoint':, 'name':, url: '', params: [], methods: {'get': {'requests': [], 'response'}}}, ..]
 
         for paths, data in self.swagger.search(['paths', '*']):
@@ -213,8 +215,6 @@ class SanicGenerator(CodeGenerator):
                 methods=methods,
                 name=name
             ))
-
-        return views
 
     def _get_oauth_scopes(self):
         for path, scopes in self.swagger.search(('securityDefinitions', '*', 'scopes')):
