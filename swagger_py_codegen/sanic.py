@@ -191,18 +191,15 @@ class SanicGenerator(CodeGenerator):
             for method in SUPPORT_METHODS:
                 if method not in data:
                     continue
-                methods[method] = {}
                 validator = self.validators.get((endpoint, method.upper()))
                 if validator:
                     methods[method]['requests'] = list(validator.keys())
 
                 for status, res_data in six.iteritems(data[method].get('responses', {})):
                     if isinstance(status, int) or status.isdigit():
-                        example = res_data.get('examples', {}).get('application/json')
 
                         if not example:
-                            example = build_default(res_data.get('schema'))
-                        response = example, int(status), build_default(res_data.get('headers'))
+                            pass
                         methods[method]['response'] = response
                         break
 
