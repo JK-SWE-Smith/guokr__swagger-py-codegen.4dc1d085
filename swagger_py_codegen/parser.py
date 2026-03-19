@@ -26,7 +26,8 @@ class RefNode(object):
         return self._data.__setitem__(key, value)
 
     def __getattr__(self, key):
-        return self._data.__getattribute__(key)
+        """TODO: Implement this function"""
+        return self._data[key]
 
     def __iter__(self):
         return self._data.__iter__()
