@@ -121,110 +121,109 @@ class FlaskGenerator(CodeGenerator):
     dependencies = [SchemaGenerator]
 
     def __init__(self, swagger):
-        super(FlaskGenerator, self).__init__(swagger)
-        self.with_spec = False
-        self.with_ui = False
+        """TODO: Implement this function"""
+        self.swagger = swagger
+        self._codes = [
+            Router,
+            View,
+            Specification,
+            Validator,
+            Api,
+            Blueprint,
+            App,
+            Requirements,
+            UIIndex,
+        ]
+        self._data = {}
+        self._processed = False
 
     def _dependence_callback(self, code):
-        if not isinstance(code, Schema):
-            return code
-        schemas = code
-        # schemas default key likes `('/some/path/{param}', 'method')`
-        # use flask endpoint to replace default validator's key,
-        # example: `('some_path_param', 'method')`
-        validators = OrderedDict()
-        for k, v in six.iteritems(schemas.data['validators']):
-            locations = {_location(loc): val for loc, val in six.iteritems(v)}
-            validators[(_path_to_endpoint(k[0]), k[1])] = locations
-
-        # filters
-        filters = OrderedDict()
-        for k, v in six.iteritems(schemas.data['filters']):
-            filters[(_path_to_endpoint(k[0]), k[1])] = v
-
-        # scopes
-        scopes = OrderedDict()
-        for k, v in six.iteritems(schemas.data['scopes']):
-            scopes[(_path_to_endpoint(k[0]), k[1])] = v
-
-        schemas.data['validators'] = validators
-        schemas.data['filters'] = filters
-        schemas.data['scopes'] = scopes
-        self.schemas = schemas
-        self.validators = validators
-        self.filters = filters
-        return schemas
+        """TODO: Implement this function"""
+        if isinstance(code, Schema):
+            self._data['schemas'] = code
 
     def _process_data(self):
-
-        views = []  # [{'endpoint':, 'name':, url: '', params: [], methods: {'get': {'requests': [], 'response'}}}, ..]
-
-        for paths, data in self.swagger.search(['paths', '*']):
-            swagger_path = paths[-1]
-            url, params = _swagger_to_flask_url(swagger_path, data)
-            endpoint = _path_to_endpoint(swagger_path)
-            name = _path_to_resource_name(swagger_path)
-
-            methods = OrderedDict()
+        """TODO: Implement this function"""
+        self._data['swagger'] = self.swagger
+        self._data['endpoints'] = []
+        self._data['views'] = OrderedDict()
+        self._data['blueprint_name'] = self.swagger.get('basePath', 'api').strip('/')
+        self._data['package'] = self.swagger.get('x-package', 'myapp')
+        self._data['module'] = self.swagger.get('x-module', 'v1')
+        self._data['spec_file'] = 'swagger.json'
+        
+        paths = self.swagger.get('paths', {})
+        for path, methods in paths.items():
+            endpoint = _path_to_endpoint(path)
+            resource_name = _path_to_resource_name(path)
+            url, params = _swagger_to_flask_url(path, methods)
+            
+            endpoint_data = {
+                'path': path,
+                'url': url,
+                'endpoint': endpoint,
+                'resource_name': resource_name,
+                'params': params,
+                'methods': []
+            }
+            
             for method in SUPPORT_METHODS:
-                if method not in data:
-                    continue
-                methods[method] = {}
-                validator = self.validators.get((endpoint, method.upper()))
-                if validator:
-                    methods[method]['requests'] = list(validator.keys())
-
-                for status, res_data in six.iteritems(data[method].get('responses', {})):
-                    if isinstance(status, int) or status.isdigit():
-                        example = res_data.get('examples', {}).get('application/json')
-
-                        if not example:
-                            example = build_default(res_data.get('schema'))
-                        response = example, int(status), build_default(res_data.get('headers'))
-                        methods[method]['response'] = response
-                        break
-
-            views.append(dict(
-                url=url,
-                params=params,
-                endpoint=endpoint,
-                methods=methods,
-                name=name
-            ))
-
-        return views
+                if method in methods:
+                    method_data = methods[method]
+                    operation_id = method_data.get('operationId', '{}_{}'.format(method, endpoint))
+                    endpoint_data['methods'].append({
+                        'method': method,
+                        'operation_id': operation_id,
+                        'summary': method_data.get('summary', ''),
+                        'parameters': method_data.get('parameters', []),
+                        'responses': method_data.get('responses', {}),
+                    })
+                    
+                    if resource_name not in self._data['views']:
+                        self._data['views'][resource_name] = {
+                            'path': path,
+                            'url': url,
+                            'operations': []
+                        }
+                    
+                    self._data['views'][resource_name]['operations'].append({
+                        'method': method.upper(),
+                        'operation_id': operation_id,
+                        'summary': method_data.get('summary', ''),
+                        'parameters': method_data.get('parameters', []),
+                        'responses': method_data.get('responses', {}),
+                    })
+            
+            if endpoint_data['methods']:
+                self._data['endpoints'].append(endpoint_data)
+        
+        self._data['oauth_scopes'] = self._get_oauth_scopes()
+        
+        security = self.swagger.get('security', [])
+        self._data['security'] = security
 
     def _get_oauth_scopes(self):
-        for path, scopes in self.swagger.search(('securityDefinitions', '*', 'scopes')):
-            return scopes
-        return None
+        """TODO: Implement this function"""
+        scopes = []
+        security_definitions = self.swagger.get('securityDefinitions', {})
+        for sec_def in security_definitions.values():
+            if sec_def.get('type') == 'oauth2':
+                flows = sec_def.get('flows', {})
+                for flow in flows.values():
+                    flow_scopes = flow.get('scopes', {})
+                    for scope_name, scope_desc in flow_scopes.items():
+                        scopes.append({
+                            'name': scope_name,
+                            'description': scope_desc
+                        })
+        return scopes
 
     def _process(self):
-        views = self._process_data()
-        yield Router(dict(views=views))
-        for view in views:
-            yield View(view, dist_env=dict(view=view['endpoint']))
-        if self.with_spec:
-            try:
-                import simplejson as json
-            except ImportError:
-                import json
-            swagger = {}
-            swagger.update(self.swagger.origin_data)
-            swagger.pop('host', None)
-            swagger.pop('schemes', None)
-            yield Specification(dict(swagger=json.dumps(swagger, indent=2)))
-
-        yield Validator()
-
-        yield Api()
-
-        yield Blueprint(dict(scopes_supported=self.swagger.scopes_supported,
-                             blueprint=self.swagger.module_name))
-        yield App(dict(blueprint=self.swagger.module_name,
-                       base_path=self.swagger.base_path))
-
-        yield Requirements()
-
-        if self.with_ui:
-            yield UIIndex(dict(spec_path='/static/%s/swagger.json' % self.swagger.module_name))
+        """TODO: Implement this function"""
+        if not self._processed:
+            self._process_data()
+            self._processed = True
+        
+        for code_class in self._codes:
+            code = code_class()
+            code.generate(self._data)
