@@ -156,19 +156,10 @@ def normalize(schema, data, required_defaults=None, resolver=None):
                 return list(self.data.keys())
             return list(getattr(self.data, '__dict__', {}).keys())
 
-        def get_check(self, key, default=None):
-            if isinstance(self.data, dict):
-                value = self.data.get(key, default)
-                has_key = key in self.data
-            else:
-                try:
-                    value = getattr(self.data, key)
-                except AttributeError:
-                    value = default
-                    has_key = False
-                else:
-                    has_key = True
-            return value, has_key
+        # get value
+        value, has_key = data.get_check(key)
+        if has_key or '$ref' in _schema:
+            result[key] = _normalize(_schema, value)
 
     def _merge_dict(src, dst):
         for k, v in six.iteritems(dst):
