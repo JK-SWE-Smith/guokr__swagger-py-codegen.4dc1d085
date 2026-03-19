@@ -138,37 +138,29 @@ def normalize(schema, data, required_defaults=None, resolver=None):
     class DataWrapper(object):
 
         def __init__(self, data):
-            super(DataWrapper, self).__init__()
-            self.data = data
+            """TODO: Implement this function"""
+            if isinstance(data, dict):
+                self._data = data
+            else:
+                self._data = {}
 
         def get(self, key, default=None):
-            if isinstance(self.data, dict):
-                return self.data.get(key, default)
-            return getattr(self.data, key, default)
+            """TODO: Implement this function"""
+            return self._data.get(key, default)
 
         def has(self, key):
-            if isinstance(self.data, dict):
-                return key in self.data
-            return hasattr(self.data, key)
+            """TODO: Implement this function"""
+            return key in self._data
 
         def keys(self):
-            if isinstance(self.data, dict):
-                return list(self.data.keys())
-            return list(getattr(self.data, '__dict__', {}).keys())
+            """TODO: Implement this function"""
+            return self._data.keys()
 
         def get_check(self, key, default=None):
-            if isinstance(self.data, dict):
-                value = self.data.get(key, default)
-                has_key = key in self.data
-            else:
-                try:
-                    value = getattr(self.data, key)
-                except AttributeError:
-                    value = default
-                    has_key = False
-                else:
-                    has_key = True
-            return value, has_key
+            """TODO: Implement this function"""
+            if key in self._data:
+                return self._data[key], True
+            return default, False
 
     def _merge_dict(src, dst):
         for k, v in six.iteritems(dst):
