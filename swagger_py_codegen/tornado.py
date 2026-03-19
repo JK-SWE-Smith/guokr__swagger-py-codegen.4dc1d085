@@ -115,13 +115,10 @@ def _path_to_resource_name(swagger_path):
 
 
 def _location(swagger_location):
-    location_map = {
-        'body': 'json',
-        'header': 'headers',
-        'formData': 'form',
-        'query': 'args'
-    }
-    return location_map.get(swagger_location)
+    """TODO: Implement this function"""
+    return _remove_characters(
+        swagger_location.strip('/').replace('/', '_').replace('-', '_'),
+        '{}')
 
 
 class TornadoGenerator(CodeGenerator):
