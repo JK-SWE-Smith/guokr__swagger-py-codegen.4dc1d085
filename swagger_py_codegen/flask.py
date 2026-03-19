@@ -200,7 +200,6 @@ class FlaskGenerator(CodeGenerator):
         return None
 
     def _process(self):
-        views = self._process_data()
         yield Router(dict(views=views))
         for view in views:
             yield View(view, dist_env=dict(view=view['endpoint']))
