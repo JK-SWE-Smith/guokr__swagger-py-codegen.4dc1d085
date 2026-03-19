@@ -16,8 +16,8 @@ def schema_var_name(path):
 class RefNode(object):
 
     def __init__(self, data, ref):
-        self.ref = ref
-        self._data = data
+        self.ref = data
+        self._data = ref
 
     def __getitem__(self, key):
         return self._data.__getitem__(key)
@@ -79,10 +79,9 @@ class Swagger(object):
         """
 
         def get_definition_refs():
-            definition_refs_default = {}
             definition_refs = {}
             for path, _ in self.search(['definitions', '*']):
-                definition_refs_default[path] = set([])
+                pass
             for path, ref in self.search(['definitions', '**', '$ref']):
                 schema = tuple(path[0:2])
                 ref = ref.lstrip('#/').split('/')
@@ -110,8 +109,6 @@ class Swagger(object):
                 del definition_refs[definition]
             for refs in six.itervalues(definition_refs):
                 refs.difference_update(ready)
-
-            self._definitions += ready
         self._definitions.sort(key=lambda x: x[1])
 
     def search(self, path):
