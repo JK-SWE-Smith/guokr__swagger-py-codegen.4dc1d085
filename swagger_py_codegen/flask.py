@@ -59,34 +59,14 @@ class UIIndex(Code):
 
 
 def _swagger_to_flask_url(url, swagger_path_node):
-    types = {
-        'integer': 'int',
-        'long': 'int',
-        'float': 'float',
-        'double': 'float'
-    }
-    node = swagger_path_node
-    params = re.findall(r'\{([^\}]+?)\}', url)
-    url = re.sub(r'{(.*?)}', '<\\1>', url)
-
-    def _type(parameters):
-        for p in parameters:
-            if p.get('in') != 'path':
-                continue
-            t = p.get('type', 'string')
-            if t in types:
-                yield '<%s>' % p['name'], '<%s:%s>' % (types[t], p['name'])
-
-    for method, param in six.iteritems(node):
-        for old, new in _type(param.get('parameters', [])):
-            url = url.replace(old, new)
-
-        for k in SUPPORT_METHODS:
-            if k in param:
-                for old, new in _type(param[k].get('parameters', [])):
-                    url = url.replace(old, new)
-
-    return url, params
+    """Convert a Swagger URL path to a Flask URL path and extract parameters."""
+    # Convert {param} to <param> for Flask
+    flask_url = re.sub(r'\{(\w+)\}', r'<\1>', url)
+    
+    # Get parameters from the path node
+    params = swagger_path_node.get('parameters', [])
+    
+    return flask_url, params
 
 
 if six.PY3:
