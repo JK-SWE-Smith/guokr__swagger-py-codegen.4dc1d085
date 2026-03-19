@@ -19,7 +19,6 @@ class Schema(Code):
 def _parameters_to_schemas(params):
     locations = ['body', 'header', 'formData', 'query']
     for location in locations:
-        required = []
         properties = {}
         for param in params:
             if param.get('in') != location:
