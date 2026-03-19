@@ -241,22 +241,18 @@ def normalize(schema, data, required_defaults=None, resolver=None):
         return _normalize(resolved, data)
 
     def _normalize(schema, data):
-        if schema is True or schema == {}:
-            return data
-        if not schema:
-            return None
-        funcs = {
-            'object': _normalize_dict,
-            'array': _normalize_list,
-            'default': _normalize_default,
-            'ref': _normalize_ref
-        }
-        type_ = schema.get('type', 'object')
-        if type_ not in funcs:
-            type_ = 'default'
-        if schema.get(u'$ref', None):
-            type_ = 'ref'
-
-        return funcs[type_](schema, data)
+        """TODO: Implement this function"""
+        if '$ref' in schema:
+            return _normalize_ref(schema, data)
+    
+        schema_type = schema.get('type')
+    
+        if schema_type == 'object' or 'properties' in schema:
+            return _normalize_dict(schema, data)
+    
+        if schema_type == 'array':
+            return _normalize_list(schema, data)
+    
+        return _normalize_default(schema, data)
 
     return _normalize(schema, data), errors
