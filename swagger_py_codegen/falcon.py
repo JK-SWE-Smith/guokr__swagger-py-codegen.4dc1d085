@@ -145,9 +145,6 @@ class FalconGenerator(CodeGenerator):
         for k, v in six.iteritems(schemas.data['validators']):
             locations = {_location(loc): val for loc, val in six.iteritems(v)}
             validators[(_path_to_endpoint(k[0]), k[1])] = locations
-
-        # filters
-        filters = OrderedDict()
         for k, v in six.iteritems(schemas.data['filters']):
             filters[(_path_to_endpoint(k[0]), k[1])] = v
 
