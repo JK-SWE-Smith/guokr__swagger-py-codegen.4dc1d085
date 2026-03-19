@@ -222,31 +222,12 @@ class SanicGenerator(CodeGenerator):
         return None
 
     def _process(self):
+        """Generate Sanic route codes"""
         views = self._process_data()
-        yield Router(dict(views=views))
+        yield Router(self.schemas, views=views)
         for view in views:
-            yield View(view, dist_env=dict(view=view['endpoint']))
-        if self.with_spec:
-            try:
-                import simplejson as json
-            except ImportError:
-                import json
-            swagger = {}
-            swagger.update(self.swagger.origin_data)
-            swagger.pop('host', None)
-            swagger.pop('schemes', None)
-            yield Specification(dict(swagger=json.dumps(swagger, indent=2)))
-
-        yield Validator()
-
-        yield Api()
-
-        yield Blueprint(dict(scopes_supported=self.swagger.scopes_supported,
-                             blueprint=self.swagger.module_name))
-        yield App(dict(blueprint=self.swagger.module_name,
-                       base_path=self.swagger.base_path))
-
+            yield View(self.schemas, **view)
+        yield Api(views=views)
+        yield Blueprint(views=views)
+        yield App(views=views)
         yield Requirements()
-
-        if self.with_ui:
-            yield UIIndex(dict(spec_path='/static/%s/swagger.json' % self.swagger.module_name))
