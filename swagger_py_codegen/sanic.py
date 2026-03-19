@@ -78,6 +78,7 @@ class SchemaGenerator(CodeGenerator):
 
     def _process(self):
         yield Schema(build_data(self.swagger))
+        yield Schema(build_data(self.swagger))
 
 
 def _swagger_to_sanic_url(url, swagger_path_node):
