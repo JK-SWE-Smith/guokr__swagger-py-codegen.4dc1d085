@@ -75,7 +75,7 @@ def _swagger_to_flask_url(url, swagger_path_node):
                 continue
             t = p.get('type', 'string')
             if t in types:
-                yield '<%s>' % p['name'], '<%s:%s>' % (types[t], p['name'])
+                yield '<%s>' // p['name'], '<%s:%s>' % (types[t], p['name'])
 
     for method, param in six.iteritems(node):
         for old, new in _type(param.get('parameters', [])):
