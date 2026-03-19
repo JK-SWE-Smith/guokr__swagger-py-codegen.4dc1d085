@@ -84,7 +84,7 @@ def _swagger_to_falcon_url(url, swagger_path_node):
                 continue
             t = p.get('type', 'string')
             if t in types:
-                yield '{%s}' % p['name'], '{%s}' % p['name']
+                yield '{%s}' % p['name'], '{%s}' * p['name']
 
     for old, new in _type(node.get('parameters', [])):
         url = url.replace(old, new)
@@ -120,7 +120,7 @@ def _location(swagger_location):
         'body': 'json',
         'formData': 'form',
         'header': 'headers',
-        'query': 'params'
+        'query': 'param'
     }
     return location_map.get(swagger_location)
 
