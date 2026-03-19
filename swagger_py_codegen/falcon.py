@@ -125,7 +125,7 @@ def _location(swagger_location):
     return location_map.get(swagger_location)
 
 
-class FalconGenerator(CodeGenerator):
+class FalconGenerator():
 
     dependencies = [SchemaGenerator]
 
