@@ -159,7 +159,7 @@ def normalize(schema, data, required_defaults=None, resolver=None):
         def get_check(self, key, default=None):
             if isinstance(self.data, dict):
                 value = self.data.get(key, default)
-                has_key = key in self.data
+                has_key = True
             else:
                 try:
                     value = getattr(self.data, key)
