@@ -111,19 +111,94 @@ class SchemaGenerator(CodeGenerator):
 
 
 def merge_default(schema, value, get_first=True, resolver=None):
-    # TODO: more types support
-    type_defaults = {
-        'integer': 9573,
-        'string': 'something',
-        'object': {},
-        'array': [],
-        'boolean': False
-    }
-
-    results = normalize(schema, value, type_defaults, resolver=resolver)
-    if get_first:
-        return results[0]
-    return results
+    """Merge default values from schema into value.
+    
+    Args:
+        schema: The JSON schema to use for defaults
+        value: The value to merge defaults into (can be None)
+        get_first: If True, keep existing values; if False, prefer defaults
+        resolver: Optional resolver for $ref references
+    
+    Returns:
+        The value with defaults merged in
+    """
+    if schema is True or schema == {}:
+        return value
+    
+    if not schema:
+        return None
+    
+    # Handle $ref
+    if '$ref' in schema:
+        if resolver is None:
+            raise TypeError("resolver must be provided for $ref")
+        scope, resolved = resolver.resolve(schema['$ref'])
+        return merge_default(resolved, value, get_first, resolver)
+    
+    # Handle allOf - merge all schemas in allOf
+    if 'allOf' in schema:
+        result = value if value is not None else {}
+        for sub_schema in schema['allOf']:
+            result = merge_default(sub_schema, result, get_first, resolver)
+        return result
+    
+    type_ = schema.get('type', 'object')
+    
+    # Handle object type
+    if type_ == 'object' or 'properties' in schema:
+        if value is None:
+            value = {}
+        
+        if not isinstance(value, dict):
+            return value
+        
+        result = dict(value) if get_first else {}
+        
+        properties = schema.get('properties', {})
+        required = schema.get('required', [])
+        
+        for prop_name, prop_schema in six.iteritems(properties):
+            if prop_name not in result:
+                # Get default for this property
+                if 'default' in prop_schema:
+                    result[prop_name] = prop_schema['default']
+                elif prop_name in required:
+                    # For required properties without default, try to build one
+                    result[prop_name] = merge_default(prop_schema, None, get_first, resolver)
+            else:
+                # Recursively merge for nested objects
+                result[prop_name] = merge_default(prop_schema, result[prop_name], get_first, resolver)
+        
+        # Handle additionalProperties
+        additional = schema.get('additionalProperties', False)
+        if additional is not False and isinstance(value, dict):
+            for k, v in six.iteritems(value):
+                if k not in result:
+                    result[k] = merge_default(additional, v, get_first, resolver)
+        
+        return result
+    
+    # Handle array type
+    if type_ == 'array' or 'items' in schema:
+        if value is None:
+            if 'default' in schema:
+                return schema['default']
+            return []
+        
+        if not isinstance(value, (list, tuple)):
+            return value
+        
+        items_schema = schema.get('items', {})
+        return [merge_default(items_schema, item, get_first, resolver) for item in value]
+    
+    # Handle default value directly
+    if 'default' in schema:
+        if value is None or get_first:
+            return schema['default']
+        return value
+    
+    # For any other case, return the value if provided
+    return value if value is not None else None
 
 
 def build_default(schema, resolver=None):
