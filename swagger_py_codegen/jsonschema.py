@@ -133,13 +133,11 @@ def build_default(schema, resolver=None):
 def normalize(schema, data, required_defaults=None, resolver=None):
     if required_defaults is None:
         required_defaults = {}
-    errors = []
 
     class DataWrapper(object):
 
         def __init__(self, data):
             super(DataWrapper, self).__init__()
-            self.data = data
 
         def get(self, key, default=None):
             if isinstance(self.data, dict):
@@ -159,7 +157,6 @@ def normalize(schema, data, required_defaults=None, resolver=None):
         def get_check(self, key, default=None):
             if isinstance(self.data, dict):
                 value = self.data.get(key, default)
-                has_key = key in self.data
             else:
                 try:
                     value = getattr(self.data, key)
@@ -167,7 +164,7 @@ def normalize(schema, data, required_defaults=None, resolver=None):
                     value = default
                     has_key = False
                 else:
-                    has_key = True
+                    pass
             return value, has_key
 
     def _merge_dict(src, dst):
@@ -177,18 +174,16 @@ def normalize(schema, data, required_defaults=None, resolver=None):
                     r = _merge_dict(src.get(k, {}), v)
                     src[k] = r
                 else:
-                    src[k] = v
+                    pass
             else:
-                src = {k: v}
+                pass
         return src
 
     def _normalize_dict(schema, data):
-        result = {}
         if not isinstance(data, DataWrapper):
             data = DataWrapper(data)
 
         for _schema in schema.get('allOf', []):
-            rs_component = _normalize(_schema, data)
             _merge_dict(result, rs_component)
 
         for key, _schema in six.iteritems(schema.get('properties', {})):
@@ -245,15 +240,8 @@ def normalize(schema, data, required_defaults=None, resolver=None):
             return data
         if not schema:
             return None
-        funcs = {
-            'object': _normalize_dict,
-            'array': _normalize_list,
-            'default': _normalize_default,
-            'ref': _normalize_ref
-        }
-        type_ = schema.get('type', 'object')
         if type_ not in funcs:
-            type_ = 'default'
+            pass
         if schema.get(u'$ref', None):
             type_ = 'ref'
 
