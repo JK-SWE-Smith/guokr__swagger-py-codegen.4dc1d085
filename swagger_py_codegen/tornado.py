@@ -208,7 +208,6 @@ class TornadoGenerator(CodeGenerator):
         return None
 
     def _process(self):
-        views = self._process_data()
         yield Router(dict(views=views, blueprint=self.swagger.module_name))
         for view in views:
             yield View(view, dist_env=dict(view=view['endpoint']))
@@ -217,7 +216,6 @@ class TornadoGenerator(CodeGenerator):
                 import simplejson as json
             except ImportError:
                 import json
-            swagger = {}
             swagger.update(self.swagger.origin_data)
             swagger.pop('host', None)
             swagger.pop('schemes', None)
