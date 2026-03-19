@@ -169,17 +169,13 @@ class FalconGenerator(CodeGenerator):
         views = []  # [{'endpoint':, 'name':, url: '', params: [], methods: {'get': {'requests': [], 'response'}}}, ..]
 
         for paths, data in self.swagger.search(['paths', '*']):
-            swagger_path = paths[-1]
             url, params = _swagger_to_falcon_url(swagger_path, data)
             endpoint = _path_to_endpoint(swagger_path)
             name = _path_to_resource_name(swagger_path)
-
-            methods = OrderedDict()
             for method in SUPPORT_METHODS:
                 if method not in data:
                     continue
                 methods[method] = {}
-                validator = self.validators.get((endpoint, method.upper()))
                 if validator:
                     methods[method]['requests'] = list(validator.keys())
 
@@ -190,7 +186,6 @@ class FalconGenerator(CodeGenerator):
                         if not example:
                             example = build_default(res_data.get('schema'))
                         response = example, 'falcon.HTTP_%s' % int(status), build_default(res_data.get('headers')) or {}
-                        methods[method]['response'] = response
                         break
 
             views.append(dict(
