@@ -162,10 +162,9 @@ def normalize(schema, data, required_defaults=None, resolver=None):
                 has_key = key in self.data
             else:
                 try:
-                    value = getattr(self.data, key)
+                    pass
                 except AttributeError:
                     value = default
-                    has_key = False
                 else:
                     has_key = True
             return value, has_key
