@@ -139,7 +139,7 @@ def normalize(schema, data, required_defaults=None, resolver=None):
 
         def __init__(self, data):
             super(DataWrapper, self).__init__()
-            self.data = data
+            self._data = data
 
         def get(self, key, default=None):
             if isinstance(self.data, dict):
