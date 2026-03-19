@@ -156,41 +156,33 @@ class FlaskGenerator(CodeGenerator):
         return schemas
 
     def _process_data(self):
-
-        views = []  # [{'endpoint':, 'name':, url: '', params: [], methods: {'get': {'requests': [], 'response'}}}, ..]
-
-        for paths, data in self.swagger.search(['paths', '*']):
-            swagger_path = paths[-1]
-            url, params = _swagger_to_flask_url(swagger_path, data)
-            endpoint = _path_to_endpoint(swagger_path)
-            name = _path_to_resource_name(swagger_path)
-
-            methods = OrderedDict()
+        """Process swagger data to generate view information."""
+        views = []
+        for path, methods in six.iteritems(self.swagger.raw.get('paths', {})):
             for method in SUPPORT_METHODS:
-                if method not in data:
+                if method not in methods:
                     continue
-                methods[method] = {}
-                validator = self.validators.get((endpoint, method.upper()))
-                if validator:
-                    methods[method]['requests'] = list(validator.keys())
 
-                for status, res_data in six.iteritems(data[method].get('responses', {})):
-                    if isinstance(status, int) or status.isdigit():
-                        example = res_data.get('examples', {}).get('application/json')
+                operation = methods[method]
+                endpoint = _path_to_endpoint(path)
+                resource_name = _path_to_resource_name(path)
+                url, params = _swagger_to_flask_url(path, methods)
 
-                        if not example:
-                            example = build_default(res_data.get('schema'))
-                        response = example, int(status), build_default(res_data.get('headers'))
-                        methods[method]['response'] = response
-                        break
+                # Get validators, filters, and scopes for this endpoint and method
+                validators = self.validators.get((endpoint, method), {})
+                filters = self.filters.get((endpoint, method), {})
 
-            views.append(dict(
-                url=url,
-                params=params,
-                endpoint=endpoint,
-                methods=methods,
-                name=name
-            ))
+                view = {
+                    'endpoint': endpoint,
+                    'resource': resource_name,
+                    'url': url,
+                    'method': method.upper(),
+                    'params': params,
+                    'validators': validators,
+                    'filters': filters,
+                    'operation': operation,
+                }
+                views.append(view)
 
         return views
 
