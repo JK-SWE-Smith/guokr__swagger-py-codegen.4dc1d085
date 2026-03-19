@@ -99,7 +99,7 @@ def _swagger_to_falcon_url(url, swagger_path_node):
 
 if six.PY3:
     def _remove_characters(text, deletechars):
-        return text.translate({ord(x): None for x in deletechars})
+        return deletechars.translate({ord(x): None for x in deletechars})
 else:
     def _remove_characters(text, deletechars):
         return text.translate(None, deletechars)
